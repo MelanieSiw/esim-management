@@ -1,0 +1,438 @@
+[
+  {
+    "id": "alterType.ProviderProduct.countryCodeList",
+    "label": "Alter type of \"ProviderProduct\".\"countryCodeList\" to json",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "countryCodeList",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"countryCodeList\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "countryCodeList"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"countryCodeList\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"countryCodeList\" to json",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"countryCodeList\" TYPE json USING \"countryCodeList\"::json",
+        "meta": {
+          "convertedColumn": {
+            "table": "ProviderProduct",
+            "column": "countryCodeList",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"countryCodeList\" has type \"json\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "countryCodeList",
+          "json"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.ProviderProduct.dataLimited",
+    "label": "Alter type of \"ProviderProduct\".\"dataLimited\" to text",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "dataLimited",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"dataLimited\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "dataLimited"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"dataLimited\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"dataLimited\" to text",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"dataLimited\" TYPE text USING \"dataLimited\"::text",
+        "meta": {
+          "convertedColumn": {
+            "table": "ProviderProduct",
+            "column": "dataLimited",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"dataLimited\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "dataLimited",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.ProviderProduct.mccList",
+    "label": "Alter type of \"ProviderProduct\".\"mccList\" to json",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "mccList",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"mccList\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "mccList"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"mccList\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"mccList\" to json",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"mccList\" TYPE json USING \"mccList\"::json",
+        "meta": {
+          "convertedColumn": {
+            "table": "ProviderProduct",
+            "column": "mccList",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"mccList\" has type \"json\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "mccList",
+          "json"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterNullability.dropNotNull.ProviderProduct.mccList",
+    "label": "Drop NOT NULL on \"ProviderProduct\".\"mccList\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "mccList",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"mccList\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "mccList"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"mccList\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"mccList\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"mccList\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"mccList\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "mccList",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterType.ProviderProduct.periodType",
+    "label": "Alter type of \"ProviderProduct\".\"periodType\" to int4",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "periodType",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"periodType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "periodType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"periodType\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"periodType\" to int4",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"periodType\" TYPE int4 USING \"periodType\"::int4",
+        "meta": {
+          "convertedColumn": {
+            "table": "ProviderProduct",
+            "column": "periodType",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"periodType\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "periodType",
+          "integer"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterNullability.dropNotNull.ProviderProduct.periodType",
+    "label": "Drop NOT NULL on \"ProviderProduct\".\"periodType\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "periodType",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"periodType\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "periodType"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"periodType\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop NOT NULL on \"periodType\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"periodType\" DROP NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"periodType\" is nullable",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "periodType",
+          "YES"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterType.ProviderProduct.highSpeed",
+    "label": "Alter type of \"ProviderProduct\".\"highSpeed\" to text",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "highSpeed",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"highSpeed\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "highSpeed"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"highSpeed\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"highSpeed\" to text",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"highSpeed\" TYPE text USING \"highSpeed\"::text",
+        "meta": {
+          "convertedColumn": {
+            "table": "ProviderProduct",
+            "column": "highSpeed",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"highSpeed\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "highSpeed",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.ProviderProduct.limitSpeed",
+    "label": "Alter type of \"ProviderProduct\".\"limitSpeed\" to text",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "limitSpeed",
+        "table": "ProviderProduct"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"limitSpeed\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "limitSpeed"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"limitSpeed\" on \"ProviderProduct\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"limitSpeed\" to text",
+        "sql": "ALTER TABLE \"public\".\"ProviderProduct\" ALTER COLUMN \"limitSpeed\" TYPE text USING \"limitSpeed\"::text",
+        "meta": {
+          "convertedColumn": {
+            "table": "ProviderProduct",
+            "column": "limitSpeed",
+            "by": "conversion"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"limitSpeed\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderProduct",
+          "limitSpeed",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  }
+]

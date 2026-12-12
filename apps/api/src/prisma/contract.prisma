@@ -1,0 +1,261 @@
+// use prisma-8
+
+model ProviderProduct {
+  productCode      String   @id
+  productName      String
+  productType      String
+
+  countryCodeList  Json
+  mccList          Json?
+
+  netPrice         NumericString(12, 4)
+
+  periodType       Int?
+  usagePeriod      Int?
+  validityPeriod   Int?
+
+  dataLimited      String
+  dataTotal        NumericString(12, 4)?
+  dataUnit         String?
+
+  highSpeed        String?
+  limitSpeed       String?
+
+  activeType       String
+  ruleDesc         String?
+  cardType         String?
+  lastModifiedTime DateTime?
+
+  variations       ListingVariation[]
+
+  createdAt        DateTime @default(now()) @onCreate(now())
+  updatedAt        DateTime @default(now()) @onUpdate(now())
+}
+
+
+model Channel {
+  id                String   @id @onCreate(uuid())
+  code              String   @unique
+  name              String
+
+  maxSkuCount       Int?
+  maxVariationTiers Int?
+  maxPriceRatio     NumericString(8, 4)?
+
+  listings          Listing[]
+  orders            Order[]
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+  updatedAt         DateTime @default(now()) @onUpdate(now())
+}
+
+
+model Listing {
+  id                String   @id @onCreate(uuid())
+  channelId         String
+
+  title             String
+  destination       String
+  productType       String
+
+  skuCount          Int      @default(0)
+  variationTierCount Int     @default(1)
+
+  lowestPrice       NumericString(12, 2)?
+  highestPrice      NumericString(12, 2)?
+  priceRatio        NumericString(8, 4)?
+
+  status            String   @default("DRAFT")
+
+  channel           Channel  @relation(fields: [channelId], references: [id])
+  variations        ListingVariation[]
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+  updatedAt         DateTime @default(now()) @onUpdate(now())
+
+  @@unique([channelId, title])
+}
+
+
+model ListingVariation {
+  id               String   @id @onCreate(uuid())
+
+  listingId        String
+  productCode      String
+
+  sku              String
+  displayName      String
+
+  basePrice        NumericString(12, 2)
+  sellingPrice     NumericString(12, 2)
+  priceOverride    NumericString(12, 2)?
+
+  channelSku       String?
+  variationTier1   String?
+  variationTier2   String?
+
+  isActive         Boolean  @default(true)
+
+  listing           Listing        @relation(fields: [listingId], references: [id])
+  product           ProviderProduct @relation(fields: [productCode], references: [productCode])
+  orderItems        OrderItem[]
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+  updatedAt         DateTime @default(now()) @onUpdate(now())
+
+  @@unique([listingId, productCode])
+  @@unique([listingId, sku])
+}
+
+model Order {
+  id                String   @id @onCreate(uuid())
+
+  channelId         String
+  channelOrderId    String
+
+  status            String   @default("PENDING")
+
+  currency          String   @default("MYR")
+  totalAmount       NumericString(12, 2)
+
+  channelGrossAmount NumericString(12, 2)?
+  channelFeeAmount   NumericString(12, 2)?
+
+  channel            Channel    @relation(fields: [channelId], references: [id])
+  items              OrderItem[]
+  refunds            Refund[]
+
+  createdAt          DateTime @default(now()) @onCreate(now())
+  updatedAt          DateTime @default(now()) @onUpdate(now())
+
+  @@unique([channelId, channelOrderId])
+}
+
+
+model OrderItem {
+  id                  String   @id @onCreate(uuid())
+
+  orderId             String
+  listingVariationId  String
+
+  quantity            Int
+
+  unitSellingPrice    NumericString(12, 2)
+  providerUnitCost    NumericString(12, 4)
+  exchangeRate        NumericString(12, 6)
+
+  currency            String   @default("MYR")
+  providerCurrency    String   @default("USD")
+
+  order               Order             @relation(fields: [orderId], references: [id])
+  listingVariation    ListingVariation @relation(fields: [listingVariationId], references: [id])
+  providerPurchases   ProviderPurchase[]
+  refunds             Refund[]
+
+  createdAt            DateTime @default(now()) @onCreate(now())
+  updatedAt            DateTime @default(now()) @onUpdate(now())
+}
+
+model ProviderPurchase {
+  id                String   @id @onCreate(uuid())
+
+  orderItemId       String
+  unitIndex         Int
+
+  idempotencyKey    String   @unique
+  providerOrderNo   String?  @unique
+
+  status            String   @default("PENDING")
+
+  requestedAt       DateTime @default(now()) @onCreate(now())
+  completedAt       DateTime?
+
+  orderItem         OrderItem @relation(fields: [orderItemId], references: [id])
+  esim              ESIM?
+  providerCredits   ProviderCredit[]
+
+  @@unique([orderItemId, unitIndex])
+}
+
+
+model ESIM {
+  id                String   @id @onCreate(uuid())
+
+  providerPurchaseId String   @unique
+
+  iccid             String?  @unique
+  qrCode            String?
+  lpaCode           String?
+
+  status            String   @default("PENDING")
+  deliveredAt       DateTime?
+
+  providerPurchase  ProviderPurchase @relation(fields: [providerPurchaseId], references: [id])
+
+  createdAt          DateTime @default(now()) @onCreate(now())
+  updatedAt          DateTime @default(now()) @onUpdate(now())
+}
+
+model Refund {
+  id                String   @id @onCreate(uuid())
+
+  orderId           String
+  orderItemId       String
+
+  amount            NumericString(12, 2)
+  currency          String   @default("MYR")
+
+  reason            String?
+  status            String   @default("PENDING")
+
+  refundedAt        DateTime?
+
+  order             Order     @relation(fields: [orderId], references: [id])
+  orderItem         OrderItem @relation(fields: [orderItemId], references: [id])
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+  updatedAt         DateTime @default(now()) @onUpdate(now())
+}
+
+
+model ProviderCredit {
+  id                  String   @id @onCreate(uuid())
+
+  providerPurchaseId  String
+
+  amount              NumericString(12, 4)
+  currency            String   @default("USD")
+
+  status              String   @default("PENDING")
+
+  reference           String?
+  notes               String?
+
+  creditedAt          DateTime?
+
+  providerPurchase    ProviderPurchase @relation(fields: [providerPurchaseId], references: [id])
+
+  createdAt            DateTime @default(now()) @onCreate(now())
+  updatedAt            DateTime @default(now()) @onUpdate(now())
+}
+
+
+model WebhookEvent {
+  id                String   @id @onCreate(uuid())
+
+  provider          String
+  eventType         Int
+
+  eventKey          String   @unique
+
+  signature         String?
+  payload           String
+
+  status            String   @default("RECEIVED")
+
+  processedAt       DateTime?
+  errorMessage      String?
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+  updatedAt         DateTime @default(now()) @onUpdate(now())
+}
