@@ -44,6 +44,10 @@
       "model": "Refund",
       "namespace": "public"
     },
+    "Setting": {
+      "model": "Setting",
+      "namespace": "public"
+    },
     "WebhookEvent": {
       "model": "WebhookEvent",
       "namespace": "public"
@@ -242,6 +246,16 @@
                   "kind": "scalar"
                 }
               },
+              "revokedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -301,6 +315,9 @@
                 "qrCode": {
                   "column": "qrCode"
                 },
+                "revokedAt": {
+                  "column": "revokedAt"
+                },
                 "status": {
                   "column": "status"
                 },
@@ -316,6 +333,13 @@
             "fields": {
               "channelId": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "channelListingId": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -399,6 +423,20 @@
                   "kind": "scalar"
                 }
               },
+              "tier1Name": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "tier2Name": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "title": {
                 "nullable": false,
                 "type": {
@@ -462,6 +500,9 @@
                 "channelId": {
                   "column": "channelId"
                 },
+                "channelListingId": {
+                  "column": "channelListingId"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -488,6 +529,12 @@
                 },
                 "status": {
                   "column": "status"
+                },
+                "tier1Name": {
+                  "column": "tier1Name"
+                },
+                "tier2Name": {
+                  "column": "tier2Name"
                 },
                 "title": {
                   "column": "title"
@@ -569,6 +616,30 @@
                   "typeParams": {
                     "precision": 12,
                     "scale": 2
+                  }
+                }
+              },
+              "priceSyncError": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "priceSyncStatus": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "priceSyncedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
                   }
                 }
               },
@@ -697,6 +768,15 @@
                 "priceOverride": {
                   "column": "priceOverride"
                 },
+                "priceSyncError": {
+                  "column": "priceSyncError"
+                },
+                "priceSyncStatus": {
+                  "column": "priceSyncStatus"
+                },
+                "priceSyncedAt": {
+                  "column": "priceSyncedAt"
+                },
                 "productCode": {
                   "column": "productCode"
                 },
@@ -722,6 +802,13 @@
           },
           "Order": {
             "fields": {
+              "buyerEmail": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "channelFeeAmount": {
                 "nullable": true,
                 "type": {
@@ -751,8 +838,26 @@
                   "kind": "scalar"
                 }
               },
+              "channelNetAmount": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/numeric@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
+                }
+              },
               "channelOrderId": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "channelSettlementSource": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -861,6 +966,9 @@
             },
             "storage": {
               "fields": {
+                "buyerEmail": {
+                  "column": "buyerEmail"
+                },
                 "channelFeeAmount": {
                   "column": "channelFeeAmount"
                 },
@@ -870,8 +978,14 @@
                 "channelId": {
                   "column": "channelId"
                 },
+                "channelNetAmount": {
+                  "column": "channelNetAmount"
+                },
                 "channelOrderId": {
                   "column": "channelOrderId"
+                },
+                "channelSettlementSource": {
+                  "column": "channelSettlementSource"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -1485,6 +1599,13 @@
           },
           "ProviderPurchase": {
             "fields": {
+              "attempts": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "completedAt": {
                 "nullable": true,
                 "type": {
@@ -1493,6 +1614,20 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "failureCode": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "failureMessage": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "id": {
@@ -1595,12 +1730,36 @@
                   "model": "ProviderCredit",
                   "namespace": "public"
                 }
+              },
+              "refunds": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "providerPurchaseId"
+                  ]
+                },
+                "to": {
+                  "model": "Refund",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
               "fields": {
+                "attempts": {
+                  "column": "attempts"
+                },
                 "completedAt": {
                   "column": "completedAt"
+                },
+                "failureCode": {
+                  "column": "failureCode"
+                },
+                "failureMessage": {
+                  "column": "failureMessage"
                 },
                 "id": {
                   "column": "id"
@@ -1658,6 +1817,13 @@
                   "kind": "scalar"
                 }
               },
+              "externalRefundId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1679,6 +1845,13 @@
                   "kind": "scalar"
                 }
               },
+              "providerPurchaseId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "reason": {
                 "nullable": true,
                 "type": {
@@ -1694,6 +1867,13 @@
                   "typeParams": {
                     "precision": 3
                   }
+                }
+              },
+              "source": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "status": {
@@ -1746,6 +1926,22 @@
                   "model": "OrderItem",
                   "namespace": "public"
                 }
+              },
+              "providerPurchase": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "providerPurchaseId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ProviderPurchase",
+                  "namespace": "public"
+                }
               }
             },
             "storage": {
@@ -1759,6 +1955,9 @@
                 "currency": {
                   "column": "currency"
                 },
+                "externalRefundId": {
+                  "column": "externalRefundId"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -1768,11 +1967,17 @@
                 "orderItemId": {
                   "column": "orderItemId"
                 },
+                "providerPurchaseId": {
+                  "column": "providerPurchaseId"
+                },
                 "reason": {
                   "column": "reason"
                 },
                 "refundedAt": {
                   "column": "refundedAt"
+                },
+                "source": {
+                  "column": "source"
                 },
                 "status": {
                   "column": "status"
@@ -1783,6 +1988,50 @@
               },
               "namespaceId": "public",
               "table": "Refund"
+            }
+          },
+          "Setting": {
+            "fields": {
+              "key": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "value": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "key": {
+                  "column": "key"
+                },
+                "updatedAt": {
+                  "column": "updatedAt"
+                },
+                "value": {
+                  "column": "value"
+                }
+              },
+              "namespaceId": "public",
+              "table": "Setting"
             }
           },
           "WebhookEvent": {
@@ -2047,6 +2296,14 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "revokedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "status": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2092,7 +2349,16 @@
                   }
                 }
               ],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "status"
+                  ],
+                  "name": "ESIM_status_idx_e98638ab",
+                  "prefix": "ESIM_status_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -2117,6 +2383,11 @@
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "channelListingId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2190,6 +2461,16 @@
                   },
                   "nullable": false
                 },
+                "tier1Name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "tier2Name": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "title": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -2257,6 +2538,12 @@
                 {
                   "columns": [
                     "channelId",
+                    "channelListingId"
+                  ]
+                },
+                {
+                  "columns": [
+                    "channelId",
                     "title"
                   ]
                 }
@@ -2321,6 +2608,28 @@
                   "typeParams": {
                     "precision": 12,
                     "scale": 2
+                  }
+                },
+                "priceSyncError": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "priceSyncStatus": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "default": {
+                    "kind": "literal",
+                    "value": "PENDING"
+                  },
+                  "nullable": false
+                },
+                "priceSyncedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 3
                   }
                 },
                 "productCode": {
@@ -2445,6 +2754,11 @@
             },
             "Order": {
               "columns": {
+                "buyerEmail": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "channelFeeAmount": {
                   "codecId": "pg/numeric@1",
                   "dataType": "pg/numeric",
@@ -2468,10 +2782,24 @@
                   "dataType": "pg/text",
                   "nullable": false
                 },
+                "channelNetAmount": {
+                  "codecId": "pg/numeric@1",
+                  "dataType": "pg/numeric",
+                  "nullable": true,
+                  "typeParams": {
+                    "precision": 12,
+                    "scale": 2
+                  }
+                },
                 "channelOrderId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
+                },
+                "channelSettlementSource": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
@@ -2552,6 +2880,15 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "channelId",
+                    "createdAt"
+                  ],
+                  "name": "Order_channelId_createdAt_idx_894b51cd",
+                  "prefix": "Order_channelId_createdAt_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "channelId"
@@ -2991,6 +3328,15 @@
             },
             "ProviderPurchase": {
               "columns": {
+                "attempts": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
                 "completedAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -2998,6 +3344,16 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "failureCode": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
+                "failureMessage": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
                 },
                 "id": {
                   "codecId": "pg/text@1",
@@ -3133,6 +3489,11 @@
                   },
                   "nullable": false
                 },
+                "externalRefundId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -3144,6 +3505,11 @@
                   "nullable": false
                 },
                 "orderItemId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "providerPurchaseId": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
@@ -3160,6 +3526,11 @@
                   "typeParams": {
                     "precision": 3
                   }
+                },
+                "source": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
                 },
                 "status": {
                   "codecId": "pg/text@1",
@@ -3221,6 +3592,25 @@
                     "namespaceId": "public",
                     "tableName": "OrderItem"
                   }
+                },
+                {
+                  "index": {
+                    "name": "Refund_providerPurchaseId_idx_394b46ba"
+                  },
+                  "source": {
+                    "columns": [
+                      "providerPurchaseId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "Refund"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "ProviderPurchase"
+                  }
                 }
               ],
               "indexes": [
@@ -3239,11 +3629,70 @@
                   "name": "Refund_orderItemId_idx_99e2d9f7",
                   "prefix": "Refund_orderItemId_idx",
                   "unique": false
+                },
+                {
+                  "columns": [
+                    "providerPurchaseId"
+                  ],
+                  "name": "Refund_providerPurchaseId_idx_394b46ba",
+                  "prefix": "Refund_providerPurchaseId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "source",
+                    "createdAt"
+                  ],
+                  "name": "Refund_source_createdAt_idx_ca471564",
+                  "prefix": "Refund_source_createdAt_idx",
+                  "unique": false
                 }
               ],
               "primaryKey": {
                 "columns": [
                   "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "source",
+                    "externalRefundId",
+                    "providerPurchaseId"
+                  ]
+                }
+              ]
+            },
+            "Setting": {
+              "columns": {
+                "key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "updatedAt": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "value": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "key"
                 ]
               },
               "uniques": []
@@ -3328,7 +3777,25 @@
                 }
               },
               "foreignKeys": [],
-              "indexes": [],
+              "indexes": [
+                {
+                  "columns": [
+                    "createdAt"
+                  ],
+                  "name": "WebhookEvent_createdAt_idx_9575dbd7",
+                  "prefix": "WebhookEvent_createdAt_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "provider",
+                    "eventType"
+                  ],
+                  "name": "WebhookEvent_provider_eventType_idx_33cd8c2f",
+                  "prefix": "WebhookEvent_provider_eventType_idx",
+                  "unique": false
+                }
+              ],
               "primaryKey": {
                 "columns": [
                   "id"
@@ -3348,10 +3815,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "63afcdc647c2fba48afa05ddbe7648e139de5ea6044eeb9516e8bc12fe874ba8"
+    "storageHash": "31aa5d9a54ce42af444ede613dd83436eeac524022b2155654f5f797eda2298e"
   },
   "execution": {
-    "executionHash": "c04a43d23a40367d3e25dc5eadfaf1d837930dacfc8781ac08cc2d473cc8c5e6",
+    "executionHash": "a4be2b31a6b746c9fb0ce1f768bafcaa43e0c829fba1b4723673382de55d30c0",
     "mutations": {
       "defaults": [
         {
@@ -3715,6 +4182,20 @@
           },
           "ref": {
             "entry": "Refund",
+            "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "Setting",
             "field": "updatedAt",
             "namespace": "public"
           }

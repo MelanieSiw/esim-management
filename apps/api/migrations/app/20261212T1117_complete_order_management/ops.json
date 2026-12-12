@@ -1,0 +1,1513 @@
+[
+  {
+    "id": "table.Setting",
+    "label": "Create table \"Setting\"",
+    "summary": "Creates table \"Setting\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "Setting"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"Setting\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Setting\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"Setting\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"Setting\"",
+        "sql": "CREATE TABLE \"public\".\"Setting\" (\n  \"key\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"value\" text NOT NULL,\n  PRIMARY KEY (\"key\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"Setting\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"Setting\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"Setting\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.ESIM.revokedAt",
+    "label": "Add column \"revokedAt\" to \"ESIM\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "revokedAt",
+        "table": "ESIM"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"revokedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ESIM",
+          "revokedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"revokedAt\" on \"ESIM\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"revokedAt\"",
+        "sql": "ALTER TABLE \"public\".\"ESIM\" ADD COLUMN \"revokedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"revokedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ESIM",
+          "revokedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"revokedAt\" on \"ESIM\""
+        }
+      },
+      {
+        "description": "verify column \"revokedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ESIM",
+          "revokedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Listing.channelListingId",
+    "label": "Add column \"channelListingId\" to \"Listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channelListingId",
+        "table": "Listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channelListingId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "channelListingId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"channelListingId\" on \"Listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channelListingId\"",
+        "sql": "ALTER TABLE \"public\".\"Listing\" ADD COLUMN \"channelListingId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channelListingId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "channelListingId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"channelListingId\" on \"Listing\""
+        }
+      },
+      {
+        "description": "verify column \"channelListingId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "channelListingId",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Listing.tier1Name",
+    "label": "Add column \"tier1Name\" to \"Listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tier1Name",
+        "table": "Listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tier1Name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "tier1Name"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"tier1Name\" on \"Listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tier1Name\"",
+        "sql": "ALTER TABLE \"public\".\"Listing\" ADD COLUMN \"tier1Name\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tier1Name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "tier1Name"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"tier1Name\" on \"Listing\""
+        }
+      },
+      {
+        "description": "verify column \"tier1Name\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "tier1Name",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Listing.tier2Name",
+    "label": "Add column \"tier2Name\" to \"Listing\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "tier2Name",
+        "table": "Listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"tier2Name\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "tier2Name"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"tier2Name\" on \"Listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"tier2Name\"",
+        "sql": "ALTER TABLE \"public\".\"Listing\" ADD COLUMN \"tier2Name\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"tier2Name\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "tier2Name"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"tier2Name\" on \"Listing\""
+        }
+      },
+      {
+        "description": "verify column \"tier2Name\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Listing",
+          "tier2Name",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ListingVariation.priceSyncError",
+    "label": "Add column \"priceSyncError\" to \"ListingVariation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "priceSyncError",
+        "table": "ListingVariation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"priceSyncError\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncError"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"priceSyncError\" on \"ListingVariation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"priceSyncError\"",
+        "sql": "ALTER TABLE \"public\".\"ListingVariation\" ADD COLUMN \"priceSyncError\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"priceSyncError\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncError"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"priceSyncError\" on \"ListingVariation\""
+        }
+      },
+      {
+        "description": "verify column \"priceSyncError\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncError",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ListingVariation.priceSyncStatus",
+    "label": "Add column \"priceSyncStatus\" to \"ListingVariation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "priceSyncStatus",
+        "table": "ListingVariation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"priceSyncStatus\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncStatus"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"priceSyncStatus\" on \"ListingVariation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"priceSyncStatus\"",
+        "sql": "ALTER TABLE \"public\".\"ListingVariation\" ADD COLUMN \"priceSyncStatus\" text DEFAULT 'PENDING' NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"priceSyncStatus\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncStatus"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"priceSyncStatus\" on \"ListingVariation\""
+        }
+      },
+      {
+        "description": "verify column \"priceSyncStatus\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncStatus",
+          "text"
+        ]
+      },
+      {
+        "description": "verify column \"priceSyncStatus\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncStatus",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ListingVariation.priceSyncedAt",
+    "label": "Add column \"priceSyncedAt\" to \"ListingVariation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "priceSyncedAt",
+        "table": "ListingVariation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"priceSyncedAt\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncedAt"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"priceSyncedAt\" on \"ListingVariation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"priceSyncedAt\"",
+        "sql": "ALTER TABLE \"public\".\"ListingVariation\" ADD COLUMN \"priceSyncedAt\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"priceSyncedAt\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncedAt"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"priceSyncedAt\" on \"ListingVariation\""
+        }
+      },
+      {
+        "description": "verify column \"priceSyncedAt\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "priceSyncedAt",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Order.buyerEmail",
+    "label": "Add column \"buyerEmail\" to \"Order\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "buyerEmail",
+        "table": "Order"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"buyerEmail\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "buyerEmail"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"buyerEmail\" on \"Order\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"buyerEmail\"",
+        "sql": "ALTER TABLE \"public\".\"Order\" ADD COLUMN \"buyerEmail\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"buyerEmail\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "buyerEmail"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"buyerEmail\" on \"Order\""
+        }
+      },
+      {
+        "description": "verify column \"buyerEmail\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "buyerEmail",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Order.channelNetAmount",
+    "label": "Add column \"channelNetAmount\" to \"Order\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channelNetAmount",
+        "table": "Order"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channelNetAmount\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "channelNetAmount"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"channelNetAmount\" on \"Order\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channelNetAmount\"",
+        "sql": "ALTER TABLE \"public\".\"Order\" ADD COLUMN \"channelNetAmount\" numeric(12,2)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channelNetAmount\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "channelNetAmount"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"channelNetAmount\" on \"Order\""
+        }
+      },
+      {
+        "description": "verify column \"channelNetAmount\" has type \"numeric(12,2)\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "channelNetAmount",
+          "numeric(12,2)"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Order.channelSettlementSource",
+    "label": "Add column \"channelSettlementSource\" to \"Order\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channelSettlementSource",
+        "table": "Order"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channelSettlementSource\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "channelSettlementSource"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"channelSettlementSource\" on \"Order\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channelSettlementSource\"",
+        "sql": "ALTER TABLE \"public\".\"Order\" ADD COLUMN \"channelSettlementSource\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channelSettlementSource\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "channelSettlementSource"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"channelSettlementSource\" on \"Order\""
+        }
+      },
+      {
+        "description": "verify column \"channelSettlementSource\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Order",
+          "channelSettlementSource",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ProviderPurchase.attempts",
+    "label": "Add column \"attempts\" to \"ProviderPurchase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "attempts",
+        "table": "ProviderPurchase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"attempts\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "attempts"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"attempts\" on \"ProviderPurchase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"attempts\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderPurchase\" ADD COLUMN \"attempts\" int4 DEFAULT 0 NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"attempts\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "attempts"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"attempts\" on \"ProviderPurchase\""
+        }
+      },
+      {
+        "description": "verify column \"attempts\" has type \"integer\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "attempts",
+          "integer"
+        ]
+      },
+      {
+        "description": "verify column \"attempts\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "attempts",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ProviderPurchase.failureCode",
+    "label": "Add column \"failureCode\" to \"ProviderPurchase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "failureCode",
+        "table": "ProviderPurchase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"failureCode\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "failureCode"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"failureCode\" on \"ProviderPurchase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"failureCode\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderPurchase\" ADD COLUMN \"failureCode\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"failureCode\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "failureCode"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"failureCode\" on \"ProviderPurchase\""
+        }
+      },
+      {
+        "description": "verify column \"failureCode\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "failureCode",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.ProviderPurchase.failureMessage",
+    "label": "Add column \"failureMessage\" to \"ProviderPurchase\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "failureMessage",
+        "table": "ProviderPurchase"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"failureMessage\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "failureMessage"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"failureMessage\" on \"ProviderPurchase\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"failureMessage\"",
+        "sql": "ALTER TABLE \"public\".\"ProviderPurchase\" ADD COLUMN \"failureMessage\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"failureMessage\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "failureMessage"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"failureMessage\" on \"ProviderPurchase\""
+        }
+      },
+      {
+        "description": "verify column \"failureMessage\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ProviderPurchase",
+          "failureMessage",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.Refund.externalRefundId",
+    "label": "Add column \"externalRefundId\" to \"Refund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "externalRefundId",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"externalRefundId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "externalRefundId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"externalRefundId\" on \"Refund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"externalRefundId\"",
+        "sql": "ALTER TABLE \"public\".\"Refund\" ADD COLUMN \"externalRefundId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"externalRefundId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "externalRefundId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"externalRefundId\" on \"Refund\""
+        }
+      },
+      {
+        "description": "verify column \"externalRefundId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "externalRefundId",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.Refund.providerPurchaseId",
+    "label": "Add column providerPurchaseId to Refund",
+    "summary": "Adds column providerPurchaseId to table Refund",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "providerPurchaseId",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"providerPurchaseId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "providerPurchaseId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"providerPurchaseId\" on \"Refund\""
+        }
+      },
+      {
+        "description": "ensure table \"Refund\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"Refund\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "Refund",
+            "column": "providerPurchaseId",
+            "reason": "newField"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"providerPurchaseId\"",
+        "sql": "ALTER TABLE \"public\".\"Refund\" ADD COLUMN \"providerPurchaseId\" text NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"providerPurchaseId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "providerPurchaseId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"providerPurchaseId\" on \"Refund\""
+        }
+      },
+      {
+        "description": "verify column \"providerPurchaseId\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "providerPurchaseId",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"providerPurchaseId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "providerPurchaseId",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.Refund.source",
+    "label": "Add column source to Refund",
+    "summary": "Adds column source to table Refund",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "source",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"source\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "source"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"source\" on \"Refund\""
+        }
+      },
+      {
+        "description": "ensure table \"Refund\" is empty before adding NOT NULL column without default",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"Refund\" LIMIT 1) AS \"result\"",
+        "params": [],
+        "meta": {
+          "requiredColumn": {
+            "table": "Refund",
+            "column": "source",
+            "reason": "newField"
+          }
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"source\"",
+        "sql": "ALTER TABLE \"public\".\"Refund\" ADD COLUMN \"source\" text NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"source\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "source"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"source\" on \"Refund\""
+        }
+      },
+      {
+        "description": "verify column \"source\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "source",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"source\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "Refund",
+          "source",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Listing.Listing_channelId_channelListingId_key",
+    "label": "Add unique constraint on \"Listing\" (channelId, channelListingId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Listing_channelId_channelListingId_key",
+        "table": "Listing"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Listing_channelId_channelListingId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Listing_channelId_channelListingId_key",
+          "public",
+          "\"public\".\"Listing\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Listing_channelId_channelListingId_key\" on \"Listing\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Listing_channelId_channelListingId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Listing\" ADD CONSTRAINT \"Listing_channelId_channelListingId_key\" UNIQUE (\"channelId\", \"channelListingId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Listing_channelId_channelListingId_key\" exists on (channelId, channelListingId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Listing_channelId_channelListingId_key",
+          "public",
+          "\"public\".\"Listing\"",
+          "u",
+          "[\"channelId\",\"channelListingId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.Refund.Refund_source_externalRefundId_providerPurchaseId_key",
+    "label": "Add unique constraint on \"Refund\" (source, externalRefundId, providerPurchaseId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "Refund_source_externalRefundId_providerPurchaseId_key",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"Refund_source_externalRefundId_providerPurchaseId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Refund_source_externalRefundId_providerPurchaseId_key",
+          "public",
+          "\"public\".\"Refund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"Refund_source_externalRefundId_providerPurchaseId_key\" on \"Refund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"Refund_source_externalRefundId_providerPurchaseId_key\"",
+        "sql": "ALTER TABLE \"public\".\"Refund\" ADD CONSTRAINT \"Refund_source_externalRefundId_providerPurchaseId_key\" UNIQUE (\"source\", \"externalRefundId\", \"providerPurchaseId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"Refund_source_externalRefundId_providerPurchaseId_key\" exists on (source, externalRefundId, providerPurchaseId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "Refund_source_externalRefundId_providerPurchaseId_key",
+          "public",
+          "\"public\".\"Refund\"",
+          "u",
+          "[\"source\",\"externalRefundId\",\"providerPurchaseId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.ESIM.ESIM_status_idx_e98638ab",
+    "label": "Create index \"ESIM_status_idx_e98638ab\" on \"ESIM\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "ESIM_status_idx_e98638ab",
+        "table": "ESIM"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"ESIM_status_idx_e98638ab\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"ESIM_status_idx_e98638ab\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"ESIM_status_idx_e98638ab\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"ESIM_status_idx_e98638ab\"",
+        "sql": "CREATE INDEX \"ESIM_status_idx_e98638ab\" ON \"public\".\"ESIM\" (\"status\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"ESIM_status_idx_e98638ab\" exists on \"ESIM\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"ESIM_status_idx_e98638ab\"",
+          "i",
+          "I",
+          "\"public\".\"ESIM\"",
+          "btree",
+          "[\"status\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Order.Order_channelId_createdAt_idx_894b51cd",
+    "label": "Create index \"Order_channelId_createdAt_idx_894b51cd\" on \"Order\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Order_channelId_createdAt_idx_894b51cd",
+        "table": "Order"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Order_channelId_createdAt_idx_894b51cd\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Order_channelId_createdAt_idx_894b51cd\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Order_channelId_createdAt_idx_894b51cd\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Order_channelId_createdAt_idx_894b51cd\"",
+        "sql": "CREATE INDEX \"Order_channelId_createdAt_idx_894b51cd\" ON \"public\".\"Order\" (\"channelId\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Order_channelId_createdAt_idx_894b51cd\" exists on \"Order\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Order_channelId_createdAt_idx_894b51cd\"",
+          "i",
+          "I",
+          "\"public\".\"Order\"",
+          "btree",
+          "[\"channelId\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Refund.Refund_providerPurchaseId_idx_394b46ba",
+    "label": "Create index \"Refund_providerPurchaseId_idx_394b46ba\" on \"Refund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Refund_providerPurchaseId_idx_394b46ba",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Refund_providerPurchaseId_idx_394b46ba\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Refund_providerPurchaseId_idx_394b46ba\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Refund_providerPurchaseId_idx_394b46ba\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Refund_providerPurchaseId_idx_394b46ba\"",
+        "sql": "CREATE INDEX \"Refund_providerPurchaseId_idx_394b46ba\" ON \"public\".\"Refund\" (\"providerPurchaseId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Refund_providerPurchaseId_idx_394b46ba\" exists on \"Refund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Refund_providerPurchaseId_idx_394b46ba\"",
+          "i",
+          "I",
+          "\"public\".\"Refund\"",
+          "btree",
+          "[\"providerPurchaseId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.Refund.Refund_source_createdAt_idx_ca471564",
+    "label": "Create index \"Refund_source_createdAt_idx_ca471564\" on \"Refund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "Refund_source_createdAt_idx_ca471564",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"Refund_source_createdAt_idx_ca471564\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"Refund_source_createdAt_idx_ca471564\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"Refund_source_createdAt_idx_ca471564\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"Refund_source_createdAt_idx_ca471564\"",
+        "sql": "CREATE INDEX \"Refund_source_createdAt_idx_ca471564\" ON \"public\".\"Refund\" (\"source\", \"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"Refund_source_createdAt_idx_ca471564\" exists on \"Refund\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"Refund_source_createdAt_idx_ca471564\"",
+          "i",
+          "I",
+          "\"public\".\"Refund\"",
+          "btree",
+          "[\"source\",\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookEvent.WebhookEvent_createdAt_idx_9575dbd7",
+    "label": "Create index \"WebhookEvent_createdAt_idx_9575dbd7\" on \"WebhookEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookEvent_createdAt_idx_9575dbd7",
+        "table": "WebhookEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookEvent_createdAt_idx_9575dbd7\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEvent_createdAt_idx_9575dbd7\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookEvent_createdAt_idx_9575dbd7\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookEvent_createdAt_idx_9575dbd7\"",
+        "sql": "CREATE INDEX \"WebhookEvent_createdAt_idx_9575dbd7\" ON \"public\".\"WebhookEvent\" (\"createdAt\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookEvent_createdAt_idx_9575dbd7\" exists on \"WebhookEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEvent_createdAt_idx_9575dbd7\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookEvent\"",
+          "btree",
+          "[\"createdAt\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.WebhookEvent.WebhookEvent_provider_eventType_idx_33cd8c2f",
+    "label": "Create index \"WebhookEvent_provider_eventType_idx_33cd8c2f\" on \"WebhookEvent\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "WebhookEvent_provider_eventType_idx_33cd8c2f",
+        "table": "WebhookEvent"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"WebhookEvent_provider_eventType_idx_33cd8c2f\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEvent_provider_eventType_idx_33cd8c2f\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"WebhookEvent_provider_eventType_idx_33cd8c2f\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"WebhookEvent_provider_eventType_idx_33cd8c2f\"",
+        "sql": "CREATE INDEX \"WebhookEvent_provider_eventType_idx_33cd8c2f\" ON \"public\".\"WebhookEvent\" (\"provider\", \"eventType\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"WebhookEvent_provider_eventType_idx_33cd8c2f\" exists on \"WebhookEvent\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"WebhookEvent_provider_eventType_idx_33cd8c2f\"",
+          "i",
+          "I",
+          "\"public\".\"WebhookEvent\"",
+          "btree",
+          "[\"provider\",\"eventType\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.Refund.Refund_providerPurchaseId_fkey",
+    "label": "Add foreign key \"Refund_providerPurchaseId_fkey\" on \"Refund\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "Refund_providerPurchaseId_fkey",
+        "table": "Refund"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"Refund_providerPurchaseId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "Refund_providerPurchaseId_fkey",
+          "public",
+          "\"public\".\"Refund\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"Refund_providerPurchaseId_fkey\" on \"Refund\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"Refund_providerPurchaseId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"Refund\"\nADD CONSTRAINT \"Refund_providerPurchaseId_fkey\"\nFOREIGN KEY (\"providerPurchaseId\")\nREFERENCES \"public\".\"ProviderPurchase\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"Refund_providerPurchaseId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "Refund_providerPurchaseId_fkey",
+          "public",
+          "\"public\".\"Refund\"",
+          "f",
+          "[\"providerPurchaseId\"]",
+          "\"public\".\"ProviderPurchase\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

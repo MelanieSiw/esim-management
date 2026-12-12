@@ -1,5 +1,34 @@
 // use prisma-8
 
+
+// ===========================================================================
+// Settings
+// ===========================================================================
+// Configurable pricing rules.
+// Example:
+//   markup     = "1.5"
+//   usd_to_myr = "4.00"
+//
+// Values are stored as strings because Prisma 8 NumericString is used for
+// financial values throughout the schema.
+// ===========================================================================
+
+model Setting {
+  key       String   @id
+  value     String
+
+  updatedAt DateTime @default(now()) @onUpdate(now())
+}
+
+
+// ===========================================================================
+// Provider catalogue
+// ===========================================================================
+// Synced copy of provider-products.json.
+//
+// productCode is the provider's immutable product identifier.
+// ===========================================================================
+
 model ProviderProduct {
   productCode      String   @id
   productName      String
@@ -33,6 +62,23 @@ model ProviderProduct {
 }
 
 
+// ===========================================================================
+// Sales channels
+// ===========================================================================
+// WEBSITE
+//   No marketplace restrictions.
+//
+// SHOPEE
+//   maxSkuCount       = 50
+//   maxVariationTiers = 2
+//   maxPriceRatio     = 7.0
+//
+// LAZADA
+//   maxSkuCount       = 60
+//   maxVariationTiers = 2
+//   no price-ratio restriction
+// ===========================================================================
+
 model Channel {
   id                String   @id @onCreate(uuid())
   code              String   @unique
@@ -50,32 +96,85 @@ model Channel {
 }
 
 
+// ===========================================================================
+// Listings
+// ===========================================================================
+// A listing represents one sellable marketplace/website listing.
+//
+// Website listings have no marketplace restrictions.
+// Shopee/Lazada listings are pre-grouped so they satisfy:
+//   - maximum SKU count
+//   - maximum variation tier count
+//   - Shopee price-ratio restriction
+//
+// tier1Name / tier2Name preserve the actual variation structure generated
+// for the channel.
+//
+// channelListingId is the marketplace's own listing/item ID after publishing.
+// ===========================================================================
+
 model Listing {
-  id                String   @id @onCreate(uuid())
-  channelId         String
+  id                 String   @id @onCreate(uuid())
+  channelId          String
 
-  title             String
-  destination       String
-  productType       String
+  title              String
+  destination        String
+  productType        String
 
-  skuCount          Int      @default(0)
-  variationTierCount Int     @default(1)
+  tier1Name          String?
+  tier2Name          String?
 
-  lowestPrice       NumericString(12, 2)?
-  highestPrice      NumericString(12, 2)?
-  priceRatio        NumericString(8, 4)?
+  skuCount           Int      @default(0)
+  variationTierCount Int      @default(1)
 
-  status            String   @default("DRAFT")
+  lowestPrice        NumericString(12, 2)?
+  highestPrice       NumericString(12, 2)?
+  priceRatio         NumericString(8, 4)?
 
-  channel           Channel  @relation(fields: [channelId], references: [id])
-  variations        ListingVariation[]
+  status             String   @default("DRAFT")
 
-  createdAt         DateTime @default(now()) @onCreate(now())
-  updatedAt         DateTime @default(now()) @onUpdate(now())
+  // Marketplace's own listing identifier.
+  // Example:
+  //   Shopee item_id
+  //   Lazada item_id
+  channelListingId   String?
+
+  channel            Channel            @relation(fields: [channelId], references: [id])
+  variations         ListingVariation[]
+
+  createdAt          DateTime @default(now()) @onCreate(now())
+  updatedAt          DateTime @default(now()) @onUpdate(now())
 
   @@unique([channelId, title])
+  @@unique([channelId, channelListingId])
+  @@index([channelId])
 }
 
+
+// ===========================================================================
+// Listing variations
+// ===========================================================================
+// One variation = one provider product.
+//
+// Pricing:
+//
+//   basePrice = provider cost × configured FX rate
+//   sellingPrice = basePrice × configured markup
+//   priceOverride = optional admin override
+//   effective price = priceOverride ?? sellingPrice
+//
+// basePrice represents the provider cost converted into MYR before markup.
+// sellingPrice represents the default customer-facing price before any
+// per-variation admin override.
+//
+// priceSyncStatus:
+//   PENDING
+//   SYNCING
+//   SYNCED
+//   FAILED
+//
+// priceSyncError stores the latest marketplace synchronization failure.
+// ===========================================================================
 
 model ListingVariation {
   id               String   @id @onCreate(uuid())
@@ -90,47 +189,123 @@ model ListingVariation {
   sellingPrice     NumericString(12, 2)
   priceOverride    NumericString(12, 2)?
 
+  priceSyncStatus  String   @default("PENDING")
+  priceSyncedAt    DateTime?
+  priceSyncError   String?
+
+  // Marketplace-specific SKU, if one exists.
   channelSku       String?
+
   variationTier1   String?
   variationTier2   String?
 
   isActive         Boolean  @default(true)
 
-  listing           Listing        @relation(fields: [listingId], references: [id])
-  product           ProviderProduct @relation(fields: [productCode], references: [productCode])
-  orderItems        OrderItem[]
+  listing          Listing         @relation(fields: [listingId], references: [id])
+  product          ProviderProduct @relation(fields: [productCode], references: [productCode])
+  orderItems       OrderItem[]
 
-  createdAt         DateTime @default(now()) @onCreate(now())
-  updatedAt         DateTime @default(now()) @onUpdate(now())
+  createdAt        DateTime @default(now()) @onCreate(now())
+  updatedAt        DateTime @default(now()) @onUpdate(now())
 
   @@unique([listingId, productCode])
   @@unique([listingId, sku])
+  @@index([productCode])
 }
+
+
+// ===========================================================================
+// Orders
+// ===========================================================================
+// One order represents one buyer order received from one sales channel.
+//
+// channel + channelOrderId is the external idempotency boundary for orders.
+//
+// Duplicate order callbacks/imports using the same channel order ID must not
+// create another internal Order.
+//
+// Status:
+//   PENDING
+//   PROCESSING
+//   COMPLETED
+//   PARTIALLY_REFUNDED
+//   REFUNDED
+//   FAILED
+//
+// Financial fields:
+//
+// channelGrossAmount
+//   Amount reported by the sales channel before fees.
+//
+// channelFeeAmount
+//   Fees deducted by the sales channel.
+//
+// channelNetAmount
+//   Actual channel settlement/earnings amount used for profit calculation.
+//
+// channelSettlementSource
+//   Explains where the settlement figure came from, e.g.
+//   SHOPEE_SETTLEMENT, LAZADA_SETTLEMENT, WEBSITE_ORDER.
+//
+// The actual historical provider cost is stored at OrderItem level.
+// ===========================================================================
 
 model Order {
-  id                String   @id @onCreate(uuid())
+  id                       String   @id @onCreate(uuid())
 
-  channelId         String
-  channelOrderId    String
+  channelId                String
+  channelOrderId           String
 
-  status            String   @default("PENDING")
+  status                   String   @default("PENDING")
 
-  currency          String   @default("MYR")
-  totalAmount       NumericString(12, 2)
+  buyerEmail               String?
 
-  channelGrossAmount NumericString(12, 2)?
-  channelFeeAmount   NumericString(12, 2)?
+  currency                 String   @default("MYR")
+  totalAmount              NumericString(12, 2)
 
-  channel            Channel    @relation(fields: [channelId], references: [id])
-  items              OrderItem[]
-  refunds            Refund[]
+  channelGrossAmount       NumericString(12, 2)?
+  channelFeeAmount         NumericString(12, 2)?
+  channelNetAmount         NumericString(12, 2)?
+  channelSettlementSource  String?
 
-  createdAt          DateTime @default(now()) @onCreate(now())
-  updatedAt          DateTime @default(now()) @onUpdate(now())
+  channel                  Channel     @relation(fields: [channelId], references: [id])
+  items                    OrderItem[]
+  refunds                  Refund[]
+
+  createdAt                DateTime @default(now()) @onCreate(now())
+  updatedAt                DateTime @default(now()) @onUpdate(now())
 
   @@unique([channelId, channelOrderId])
+  @@index([channelId, createdAt])
 }
 
+
+// ===========================================================================
+// Order items
+// ===========================================================================
+// One OrderItem represents one product/variation line.
+//
+// quantity = N means N individual ProviderPurchase records will be created.
+//
+// Financial values are snapshotted here so historical profit calculations
+// do not change when pricing settings are modified later.
+//
+// unitSellingPrice
+//   Actual selling price charged for this variation.
+//
+// providerUnitCost
+//   Provider's USD cost for one eSIM.
+//
+// exchangeRate
+//   USD -> MYR rate used when the purchase was created.
+//
+// Example:
+//
+//   providerUnitCost = 2.00 USD
+//   exchangeRate     = 4.00
+//
+//   historical MYR cost = 2.00 × 4.00 = RM8.00
+// ===========================================================================
 
 model OrderItem {
   id                  String   @id @onCreate(uuid())
@@ -147,14 +322,56 @@ model OrderItem {
   currency            String   @default("MYR")
   providerCurrency    String   @default("USD")
 
-  order               Order             @relation(fields: [orderId], references: [id])
+  order               Order            @relation(fields: [orderId], references: [id])
   listingVariation    ListingVariation @relation(fields: [listingVariationId], references: [id])
   providerPurchases   ProviderPurchase[]
   refunds             Refund[]
 
-  createdAt            DateTime @default(now()) @onCreate(now())
-  updatedAt            DateTime @default(now()) @onUpdate(now())
+  createdAt           DateTime @default(now()) @onCreate(now())
+  updatedAt           DateTime @default(now()) @onUpdate(now())
+
+  @@index([orderId])
+  @@index([listingVariationId])
 }
+
+
+// ===========================================================================
+// Provider purchases
+// ===========================================================================
+// IMPORTANT:
+//
+// One ProviderPurchase represents exactly ONE eSIM purchase.
+//
+// Therefore:
+//
+//   OrderItem.quantity = 3
+//
+// creates:
+//
+//   ProviderPurchase #1
+//   ProviderPurchase #2
+//   ProviderPurchase #3
+//
+// idempotencyKey is generated and persisted BEFORE the provider create-order
+// request is sent.
+//
+// If the provider request times out, the SAME idempotencyKey must be reused.
+//
+// This prevents:
+//   timeout → retry with new key → accidentally buy another eSIM
+//
+// Status:
+//
+//   PENDING
+//   ORDERING
+//   AWAITING_WEBHOOK
+//   ISSUED
+//   FAILED
+//   REFUNDED
+//
+// attempts is operational/diagnostic information.
+// idempotencyKey is the actual correctness mechanism.
+// ===========================================================================
 
 model ProviderPurchase {
   id                String   @id @onCreate(uuid())
@@ -167,56 +384,188 @@ model ProviderPurchase {
 
   status            String   @default("PENDING")
 
+  attempts          Int      @default(0)
+  failureCode       String?
+  failureMessage    String?
+
   requestedAt       DateTime @default(now()) @onCreate(now())
   completedAt       DateTime?
 
-  orderItem         OrderItem @relation(fields: [orderItemId], references: [id])
+  orderItem         OrderItem        @relation(fields: [orderItemId], references: [id])
   esim              ESIM?
   providerCredits   ProviderCredit[]
+  refunds           Refund[]
 
   @@unique([orderItemId, unitIndex])
+  @@index([orderItemId])
 }
 
 
+// ===========================================================================
+// eSIM
+// ===========================================================================
+// Represents the actual eSIM issued by the provider.
+//
+// status:
+//
+//   PENDING
+//   ISSUED
+//   REVOKED
+//
+// Only ISSUED eSIMs may be delivered/displayed to the buyer.
+//
+// Refund of an already-issued eSIM causes:
+//
+//   status    = REVOKED
+//   revokedAt = current timestamp
+//
+// A REVOKED eSIM must never be returned by customer delivery/retrieval APIs.
+//
+// qrCode contains the provider's QR/LPA payload.
+// lpaCode can contain a normalized LPA representation if required.
+// ===========================================================================
+
 model ESIM {
-  id                String   @id @onCreate(uuid())
+  id                 String   @id @onCreate(uuid())
 
   providerPurchaseId String   @unique
 
-  iccid             String?  @unique
-  qrCode            String?
-  lpaCode           String?
+  iccid              String?  @unique
+  qrCode             String?
+  lpaCode            String?
 
-  status            String   @default("PENDING")
-  deliveredAt       DateTime?
+  status             String   @default("PENDING")
 
-  providerPurchase  ProviderPurchase @relation(fields: [providerPurchaseId], references: [id])
+  deliveredAt        DateTime?
+  revokedAt          DateTime?
+
+  providerPurchase   ProviderPurchase @relation(fields: [providerPurchaseId], references: [id])
 
   createdAt          DateTime @default(now()) @onCreate(now())
   updatedAt          DateTime @default(now()) @onUpdate(now())
+
+  @@index([status])
 }
+
+
+// ===========================================================================
+// Buyer refunds
+// ===========================================================================
+// A refund belongs to one actual eSIM purchase.
+//
+// This is intentionally separate from ProviderCredit.
+//
+// Buyer refund:
+//
+//   "How much money did WE give back to the buyer?"
+//
+// ProviderCredit:
+//
+//   "How much did the PROVIDER give back to us?"
+//
+// These values may be completely different.
+//
+// source:
+//   WEBSITE
+//   SHOPEE
+//   LAZADA
+//
+// externalRefundId:
+//   External refund identifier from the source channel.
+//   Website refunds may not have one.
+//
+//   A single marketplace refund can cover SEVERAL eSIMs (e.g. 2 of 3), so
+//   the same externalRefundId may appear on several Refund rows, one per
+//   eSIM. Uniqueness is therefore (source, externalRefundId, providerPurchaseId):
+//   it still blocks a duplicate callback from creating the same eSIM refund
+//   twice, without blocking a legitimate multi-eSIM refund.
+//
+// status:
+//
+//   PENDING
+//   APPROVED
+//   COMPLETED
+//   REJECTED
+//
+// IMPORTANT:
+//
+// orderId, orderItemId and providerPurchaseId are intentionally retained
+// for efficient reporting and querying.
+//
+// Application logic must derive these values from providerPurchaseId rather
+// than allowing callers to provide unrelated IDs.
+//
+// The database therefore stores the complete chain:
+//
+// Refund
+//   → ProviderPurchase
+//   → OrderItem
+//   → Order
+// ===========================================================================
 
 model Refund {
-  id                String   @id @onCreate(uuid())
+  id                  String   @id @onCreate(uuid())
 
-  orderId           String
-  orderItemId       String
+  orderId             String
+  orderItemId         String
+  providerPurchaseId  String
 
-  amount            NumericString(12, 2)
-  currency          String   @default("MYR")
+  source              String
+  externalRefundId    String?
 
-  reason            String?
-  status            String   @default("PENDING")
+  amount              NumericString(12, 2)
+  currency            String   @default("MYR")
 
-  refundedAt        DateTime?
+  reason              String?
+  status              String   @default("PENDING")
 
-  order             Order     @relation(fields: [orderId], references: [id])
-  orderItem         OrderItem @relation(fields: [orderItemId], references: [id])
+  refundedAt          DateTime?
 
-  createdAt         DateTime @default(now()) @onCreate(now())
-  updatedAt         DateTime @default(now()) @onUpdate(now())
+  order               Order            @relation(fields: [orderId], references: [id])
+  orderItem           OrderItem        @relation(fields: [orderItemId], references: [id])
+  providerPurchase    ProviderPurchase @relation(fields: [providerPurchaseId], references: [id])
+
+  createdAt           DateTime @default(now()) @onCreate(now())
+  updatedAt           DateTime @default(now()) @onUpdate(now())
+
+  // One marketplace refund may cover several eSIMs, so the key includes
+  // the eSIM. Website refunds may leave externalRefundId NULL (NULLs are
+  // never equal in a unique index, so they are not blocked by it; the
+  // application must enforce "one active refund per eSIM" in a transaction).
+  @@unique([source, externalRefundId, providerPurchaseId])
+
+  @@index([orderId])
+  @@index([orderItemId])
+  @@index([providerPurchaseId])
+  @@index([source, createdAt])
 }
 
+
+// ===========================================================================
+// Provider credits
+// ===========================================================================
+// Records money/credit returned by the provider after a manual refund request.
+//
+// This is NOT the same thing as Refund.amount.
+//
+// Example:
+//
+//   Buyer refund = RM20
+//   Provider credit = USD0
+//
+// or:
+//
+//   Buyer refund = RM20
+//   Provider credit = USD5
+//
+// Provider refunds are manual because the provider API does not expose a
+// refund endpoint.
+//
+// status:
+//
+//   PENDING
+//   RECORDED
+// ===========================================================================
 
 model ProviderCredit {
   id                  String   @id @onCreate(uuid())
@@ -235,27 +584,73 @@ model ProviderCredit {
 
   providerPurchase    ProviderPurchase @relation(fields: [providerPurchaseId], references: [id])
 
-  createdAt            DateTime @default(now()) @onCreate(now())
-  updatedAt            DateTime @default(now()) @onUpdate(now())
+  createdAt           DateTime @default(now()) @onCreate(now())
+  updatedAt           DateTime @default(now()) @onUpdate(now())
+
+  @@index([providerPurchaseId])
 }
 
 
+// ===========================================================================
+// Inbound webhooks
+// ===========================================================================
+// Stores inbound provider/marketplace webhook payloads.
+//
+// status:
+//
+//   RECEIVED
+//   PROCESSED
+//   IGNORED
+//   FAILED
+//
+// eventKey is unique to provide database-level deduplication.
+//
+// IMPORTANT:
+//
+// The webhook handler must NOT simply return an error when a duplicate event
+// hits the unique constraint.
+//
+// A duplicate webhook should be treated as an already-seen event and the
+// required success response should still be returned to the provider.
+//
+// eventKey generation must be deterministic and documented.
+//
+// Examples:
+//
+//   Provider order-created (eventType 1):
+//     provider:1:<idempotencyKey>:<code>
+//     (include the result code: a failure and a later success are
+//      different events)
+//
+//   Provider status events (eventType 4 / 5):
+//     provider:<eventType>:<orderNo or iccid>:<status>:<change time>
+//
+//   Marketplace:
+//     source + external event ID
+//
+// If the source provides no event ID, a deterministic hash of the relevant
+// payload fields may be used.
+// ===========================================================================
+
 model WebhookEvent {
-  id                String   @id @onCreate(uuid())
+  id              String   @id @onCreate(uuid())
 
-  provider          String
-  eventType         Int
+  provider        String
+  eventType       Int
 
-  eventKey          String   @unique
+  eventKey        String   @unique
 
-  signature         String?
-  payload           String
+  signature       String?
+  payload         String
 
-  status            String   @default("RECEIVED")
+  status          String   @default("RECEIVED")
 
-  processedAt       DateTime?
-  errorMessage      String?
+  processedAt     DateTime?
+  errorMessage    String?
 
-  createdAt         DateTime @default(now()) @onCreate(now())
-  updatedAt         DateTime @default(now()) @onUpdate(now())
+  createdAt       DateTime @default(now()) @onCreate(now())
+  updatedAt       DateTime @default(now()) @onUpdate(now())
+
+  @@index([provider, eventType])
+  @@index([createdAt])
 }
