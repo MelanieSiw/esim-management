@@ -1,0 +1,62 @@
+[
+  {
+    "id": "column.public.ListingVariation.channelVariationId",
+    "label": "Add column \"channelVariationId\" to \"ListingVariation\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "channelVariationId",
+        "table": "ListingVariation"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"channelVariationId\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "channelVariationId"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"channelVariationId\" on \"ListingVariation\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"channelVariationId\"",
+        "sql": "ALTER TABLE \"public\".\"ListingVariation\" ADD COLUMN \"channelVariationId\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"channelVariationId\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "channelVariationId"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"channelVariationId\" on \"ListingVariation\""
+        }
+      },
+      {
+        "description": "verify column \"channelVariationId\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "ListingVariation",
+          "channelVariationId",
+          "text"
+        ]
+      }
+    ]
+  }
+]

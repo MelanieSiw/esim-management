@@ -195,7 +195,7 @@ model ListingVariation {
 
   // Marketplace-specific SKU, if one exists.
   channelSku       String?
-
+  channelVariationId String?
   variationTier1   String?
   variationTier2   String?
 

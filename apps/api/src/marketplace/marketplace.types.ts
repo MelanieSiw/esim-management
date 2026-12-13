@@ -4,6 +4,8 @@ export type UpdateMarketplacePriceInput = {
   listingId: string;
   variationId: string;
   channelSku: string;
+  channelListingId?: string;
+  channelVariationId?: string;
   price: string;
   currency: 'MYR';
 };

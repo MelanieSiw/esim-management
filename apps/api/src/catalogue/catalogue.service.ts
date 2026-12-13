@@ -380,8 +380,9 @@ export class CatalogueService {
             {
             listingId,
             variationId,
-            channelSku:
-                variation.channelSku ?? variation.sku,
+            channelSku: variation.channelSku ?? variation.sku,
+            channelListingId: listing.channelListingId ?? undefined,
+            channelVariationId: variation.channelVariationId ?? undefined,
             price: price.toFixed(2),
             currency: 'MYR',
             },

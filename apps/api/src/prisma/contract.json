@@ -570,6 +570,13 @@
                   "kind": "scalar"
                 }
               },
+              "channelVariationId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -749,6 +756,9 @@
                 },
                 "channelSku": {
                   "column": "channelSku"
+                },
+                "channelVariationId": {
+                  "column": "channelVariationId"
                 },
                 "createdAt": {
                   "column": "createdAt"
@@ -2565,6 +2575,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "channelVariationId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -3815,7 +3830,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "31aa5d9a54ce42af444ede613dd83436eeac524022b2155654f5f797eda2298e"
+    "storageHash": "8a080853bd95d81a7eb07d43c8a271da997775c1564f80dd8d5d4c69b1cf9357"
   },
   "execution": {
     "executionHash": "a4be2b31a6b746c9fb0ce1f768bafcaa43e0c829fba1b4723673382de55d30c0",
