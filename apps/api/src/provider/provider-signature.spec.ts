@@ -10,22 +10,17 @@ describe('generateWebhookSignature', () => {
       data: {
         eventType: 1,
         businessType: 'ESIM',
-        idempotencyKey:
-          '550e8400-e29b-41d4-a716-446655440000',
+        idempotencyKey: '550e8400-e29b-41d4-a716-446655440000',
         orderInfo: {
           orderNo: 'PV20251110111104020001',
           channelOrderNo: 'SHP-240601ABC-1',
           iccid: '8997250230000111194',
-          qrCode:
-            'LPA:1$rsp.provider.example$7ADBC7BBD32B47438D0BB3F411111DB6',
+          qrCode: 'LPA:1$rsp.provider.example$7ADBC7BBD32B47438D0BB3F411111DB6',
         },
       },
     };
 
-    const signature = generateWebhookSignature(
-      payload,
-      'test-secret',
-    );
+    const signature = generateWebhookSignature(payload, 'test-secret');
 
     expect(signature).toHaveLength(32);
     expect(signature).toMatch(/^[a-f0-9]{32}$/);
@@ -45,16 +40,8 @@ describe('generateWebhookSignature', () => {
       sign: 'anything',
     };
 
-    expect(
-      generateWebhookSignature(
-        payloadWithSign,
-        'test-secret',
-      ),
-    ).toBe(
-      generateWebhookSignature(
-        payloadWithoutSign,
-        'test-secret',
-      ),
+    expect(generateWebhookSignature(payloadWithSign, 'test-secret')).toBe(
+      generateWebhookSignature(payloadWithoutSign, 'test-secret'),
     );
   });
 
@@ -74,15 +61,7 @@ describe('generateWebhookSignature', () => {
     };
 
     expect(
-      generateWebhookSignature(
-        payloadWithEmptyValues,
-        'test-secret',
-      ),
-    ).toBe(
-      generateWebhookSignature(
-        basePayload,
-        'test-secret',
-      ),
-    );
+      generateWebhookSignature(payloadWithEmptyValues, 'test-secret'),
+    ).toBe(generateWebhookSignature(basePayload, 'test-secret'));
   });
 });

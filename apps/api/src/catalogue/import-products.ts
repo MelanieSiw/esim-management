@@ -90,23 +90,17 @@ async function main() {
     }
 
     if (productCodes.has(product.productCode)) {
-      throw new Error(
-        `Duplicate productCode found: ${product.productCode}`,
-      );
+      throw new Error(`Duplicate productCode found: ${product.productCode}`);
     }
 
     productCodes.add(product.productCode);
 
     if (!product.productName) {
-      throw new Error(
-        `Product ${product.productCode} is missing productName`,
-      );
+      throw new Error(`Product ${product.productCode} is missing productName`);
     }
 
     if (!product.productType) {
-      throw new Error(
-        `Product ${product.productCode} is missing productType`,
-      );
+      throw new Error(`Product ${product.productCode} is missing productType`);
     }
 
     if (!Array.isArray(product.countryCodeList)) {
@@ -115,19 +109,12 @@ async function main() {
       );
     }
 
-    if (
-      product.netPrice === undefined ||
-      product.netPrice === null
-    ) {
-      throw new Error(
-        `Product ${product.productCode} is missing netPrice`,
-      );
+    if (product.netPrice === undefined || product.netPrice === null) {
+      throw new Error(`Product ${product.productCode} is missing netPrice`);
     }
 
     if (!product.activeType) {
-      throw new Error(
-        `Product ${product.productCode} is missing activeType`,
-      );
+      throw new Error(`Product ${product.productCode} is missing activeType`);
     }
   }
 
@@ -168,9 +155,7 @@ async function main() {
       dataLimited: product.dataLimited,
 
       dataTotal:
-        product.dataTotal !== undefined
-          ? String(product.dataTotal)
-          : null,
+        product.dataTotal !== undefined ? String(product.dataTotal) : null,
 
       dataUnit: product.dataUnit ?? null,
 
@@ -187,19 +172,14 @@ async function main() {
     };
 
     // Check whether this product already exists.
-    const existing =
-      await db.orm.public.ProviderProduct
-        .where({
-          productCode: product.productCode,
-        })
-        .first();
+    const existing = await db.orm.public.ProviderProduct.where({
+      productCode: product.productCode,
+    }).first();
 
     if (existing) {
-      await db.orm.public.ProviderProduct
-        .where({
-          productCode: product.productCode,
-        })
-        .update(productData);
+      await db.orm.public.ProviderProduct.where({
+        productCode: product.productCode,
+      }).update(productData);
 
       updated++;
     } else {
@@ -211,9 +191,7 @@ async function main() {
     const processed = created + updated;
 
     if (processed % 50 === 0 || processed === products.length) {
-      console.log(
-        `Processed ${processed}/${products.length}`,
-      );
+      console.log(`Processed ${processed}/${products.length}`);
     }
   }
 

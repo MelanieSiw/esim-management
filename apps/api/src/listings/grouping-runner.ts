@@ -59,33 +59,25 @@ function printListings(
 
   for (const [index, listing] of listings.entries()) {
     console.log('');
-    console.log(
-      `${index + 1}. ${listing.title}`,
-    );
+    console.log(`${index + 1}. ${listing.title}`);
 
-    console.log(
-      `   Type: ${listing.productType}`,
-    );
+    console.log(`   Type: ${listing.productType}`);
 
-    console.log(
-      `   SKUs: ${listing.variations.length}`,
-    );
+    console.log(`   SKUs: ${listing.variations.length}`);
 
     console.log(
       `   Price: RM${listing.minPrice.toFixed(2)} ` +
         `- RM${listing.maxPrice.toFixed(2)}`,
     );
 
-    console.log(
-      `   Price ratio: ${listing.priceRatio.toFixed(2)}x`,
-    );
+    console.log(`   Price ratio: ${listing.priceRatio.toFixed(2)}x`);
 
     console.log(
-    `   Tiers: ${
+      `   Tiers: ${
         listing.tier2Name
-        ? `${listing.tier1Name} × ${listing.tier2Name}`
-        : listing.tier1Name
-    }`,
+          ? `${listing.tier1Name} × ${listing.tier2Name}`
+          : listing.tier1Name
+      }`,
     );
   }
 }
@@ -94,9 +86,7 @@ function validateCoverage(
   products: ProviderProduct[],
   listings: ReturnType<typeof buildListings>,
 ): void {
-  const sourceCodes = new Set(
-    products.map((product) => product.productCode),
-  );
+  const sourceCodes = new Set(products.map((product) => product.productCode));
 
   const listingCodes = new Set<string>();
 
@@ -112,24 +102,16 @@ function validateCoverage(
     }
   }
 
-  const missing = [...sourceCodes].filter(
-    (code) => !listingCodes.has(code),
-  );
+  const missing = [...sourceCodes].filter((code) => !listingCodes.has(code));
 
-  const extra = [...listingCodes].filter(
-    (code) => !sourceCodes.has(code),
-  );
+  const extra = [...listingCodes].filter((code) => !sourceCodes.has(code));
 
   if (missing.length > 0) {
-    throw new Error(
-      `Missing ${missing.length} products from listings`,
-    );
+    throw new Error(`Missing ${missing.length} products from listings`);
   }
 
   if (extra.length > 0) {
-    throw new Error(
-      `Found ${extra.length} unknown products in listings`,
-    );
+    throw new Error(`Found ${extra.length} unknown products in listings`);
   }
 
   console.log(
@@ -140,44 +122,28 @@ function validateCoverage(
 async function main(): Promise<void> {
   const products = await loadProducts();
 
-  console.log(
-    `Loaded ${products.length} provider products.`,
-  );
+  console.log(`Loaded ${products.length} provider products.`);
 
-  const channels: Channel[] = [
-    'WEBSITE',
-    'LAZADA',
-    'SHOPEE',
-  ];
+  const channels: Channel[] = ['WEBSITE', 'LAZADA', 'SHOPEE'];
 
   for (const channel of channels) {
     const options =
-    channel === 'SHOPEE'
-      ? {
-          ratioSafetyMargin: 0.5,
-          separateTopTier: true,
-        }
-      : channel === 'WEBSITE'
+      channel === 'SHOPEE'
         ? {
+            ratioSafetyMargin: 0.5,
             separateTopTier: true,
           }
-        : undefined;
-        
-    const listings = buildListings(
-      products,
-      channel,
-      options
-    );
+        : channel === 'WEBSITE'
+          ? {
+              separateTopTier: true,
+            }
+          : undefined;
 
-    printListings(
-      channel,
-      listings,
-    );
+    const listings = buildListings(products, channel, options);
 
-    validateCoverage(
-      products,
-      listings,
-    );
+    printListings(channel, listings);
+
+    validateCoverage(products, listings);
   }
 
   console.log('');

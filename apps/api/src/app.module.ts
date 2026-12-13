@@ -4,10 +4,6 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ProviderModule } from './provider/provider.module.js';
 
 @Module({
-  imports: [
-    PrismaModule,
-    OrdersModule,
-    ProviderModule,
-  ],
+  imports: [PrismaModule, OrdersModule, ProviderModule],
 })
 export class AppModule {}

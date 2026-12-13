@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateOrderDto } from './dto/create-order.dto.js';
 import { ProviderService } from '../provider/provider.service.js';
 import { randomUUID } from 'node:crypto';
+import { DEFAULT_PRICING } from '../listings/pricing.js';
 
 type ValidatedOrderItem = {
   dto: CreateOrderDto['items'][number];
@@ -26,21 +27,22 @@ type ValidatedOrderItem = {
 
 @Injectable()
 export class OrdersService {
-  constructor(private readonly prisma: PrismaService, private readonly provider: ProviderService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly provider: ProviderService,
+  ) {}
 
   async create(dto: CreateOrderDto) {
     const db = this.prisma.client;
 
     const channelCode = dto.channel.trim().toUpperCase();
 
-    const channel = await db.orm.public.Channel
-      .where({ code: channelCode })
-      .first();
+    const channel = await db.orm.public.Channel.where({
+      code: channelCode,
+    }).first();
 
     if (!channel) {
-      throw new BadRequestException(
-        `Unsupported channel: ${channelCode}`,
-      );
+      throw new BadRequestException(`Unsupported channel: ${channelCode}`);
     }
 
     /*
@@ -49,12 +51,10 @@ export class OrdersService {
      * If the marketplace/provider sends the same order again,
      * return the existing order instead of creating another one.
      */
-    const existingOrder = await db.orm.public.Order
-      .where({
-        channelId: channel.id,
-        channelOrderId: dto.channelOrderId,
-      })
-      .first();
+    const existingOrder = await db.orm.public.Order.where({
+      channelId: channel.id,
+      channelOrderId: dto.channelOrderId,
+    }).first();
 
     if (existingOrder) {
       return existingOrder;
@@ -71,9 +71,7 @@ export class OrdersService {
      *
      * We reject this rather than silently changing the quantity.
      */
-    const variationIds = dto.items.map(
-      (item) => item.listingVariationId,
-    );
+    const variationIds = dto.items.map((item) => item.listingVariationId);
 
     if (new Set(variationIds).size !== variationIds.length) {
       throw new BadRequestException(
@@ -84,8 +82,9 @@ export class OrdersService {
     const validatedItems: ValidatedOrderItem[] = [];
 
     for (const item of dto.items) {
-      const variation = await db.orm.public.ListingVariation
-        .where({ id: item.listingVariationId })
+      const variation = await db.orm.public.ListingVariation.where({
+        id: item.listingVariationId,
+      })
         .include('product')
         .first();
 
@@ -101,8 +100,7 @@ export class OrdersService {
         );
       }
 
-      const effectivePrice =
-        variation.priceOverride ?? variation.sellingPrice;
+      const effectivePrice = variation.priceOverride ?? variation.sellingPrice;
 
       validatedItems.push({
         dto: item,
@@ -119,8 +117,7 @@ export class OrdersService {
     const totalCents = validatedItems.reduce(
       (total, item) =>
         total +
-        Math.round(Number(item.effectivePrice) * 100) *
-          item.dto.quantity,
+        Math.round(Number(item.effectivePrice) * 100) * item.dto.quantity,
       0,
     );
 
@@ -138,149 +135,149 @@ export class OrdersService {
      * External API calls happen after this transaction commits.
      */
     const result = await db.transaction(async (tx) => {
-    const createdOrder = await tx.orm.public.Order.create({
+      const createdOrder = await tx.orm.public.Order.create({
         channelId: channel.id,
         channelOrderId: dto.channelOrderId,
         buyerEmail: dto.buyerEmail,
         currency: 'MYR',
         totalAmount,
         status: 'PENDING',
-    });
+      });
 
-    const purchasesToSubmit: Array<{
+      const purchasesToSubmit: Array<{
         providerPurchaseId: string;
         productCode: string;
         idempotencyKey: string;
-    }> = [];
+      }> = [];
 
-    for (const item of validatedItems) {
+      for (const item of validatedItems) {
         const orderItem = await tx.orm.public.OrderItem.create({
-        orderId: createdOrder.id,
-        listingVariationId: item.variation.id,
-        quantity: item.dto.quantity,
-
-        unitSellingPrice: item.effectivePrice,
-
-        providerUnitCost: item.variation.product.netPrice,
-
-        exchangeRate: '4.000000',
-
-        currency: 'MYR',
-        providerCurrency: 'USD',
+          orderId: createdOrder.id,
+          listingVariationId: item.variation.id,
+          quantity: item.dto.quantity,
+          unitSellingPrice: item.effectivePrice,
+          providerUnitCost: item.variation.product.netPrice,
+          exchangeRate: DEFAULT_PRICING.usdToMyr.toFixed(6),
+          currency: 'MYR',
+          providerCurrency: 'USD',
         });
 
-        for (
-        let unitIndex = 1;
-        unitIndex <= item.dto.quantity;
-        unitIndex++
-        ) {
-        const idempotencyKey = randomUUID();
+        for (let unitIndex = 1; unitIndex <= item.dto.quantity; unitIndex++) {
+          const idempotencyKey = randomUUID();
 
-        const providerPurchase =
-            await tx.orm.public.ProviderPurchase.create({
+          const providerPurchase = await tx.orm.public.ProviderPurchase.create({
             orderItemId: orderItem.id,
             unitIndex,
             idempotencyKey,
             status: 'PENDING',
-            });
+          });
 
-        await tx.orm.public.ESIM.create({
+          await tx.orm.public.ESIM.create({
             providerPurchaseId: providerPurchase.id,
             status: 'PENDING',
-        });
+          });
 
-        purchasesToSubmit.push({
+          purchasesToSubmit.push({
             providerPurchaseId: providerPurchase.id,
             productCode: item.variation.productCode,
             idempotencyKey,
-        });
+          });
         }
-    }
+      }
 
-    return {
+      return {
         order: createdOrder,
         purchases: purchasesToSubmit,
-    };
+      };
     });
 
     /*
-    * The database transaction is now committed.
-    *
-    * Only after commit do we talk to the external provider.
-    */
+     * The database transaction is now committed.
+     *
+     * Only after commit do we talk to the external provider.
+     */
     for (const purchase of result.purchases) {
-    await this.submitProviderPurchase({
+      await this.submitProviderPurchase({
         orderId: result.order.id,
         channelOrderNo: dto.channelOrderId,
         buyerEmail: dto.buyerEmail,
         ...purchase,
-    });
+      });
     }
 
     return result.order;
   }
 
   private async submitProviderPurchase(input: {
-  orderId: string;
-  channelOrderNo: string;
-  buyerEmail?: string;
-  providerPurchaseId: string;
-  productCode: string;
-  idempotencyKey: string;
-}) {
-  const db = this.prisma.client;
-
-  /*
-   * Record that this particular eSIM purchase is being attempted.
-   */
-  const purchase = await db.orm.public.ProviderPurchase
-    .where({ id: input.providerPurchaseId })
-    .update({
-      status: 'PROCESSING',
-      attempts: 1,
-    });
-
-  if (!purchase) {
-    return;
-  }
-
-  try {
-    const result = await this.provider.createOrder({
-      productCode: input.productCode,
-      channelOrderNo: input.channelOrderNo,
-      idempotencyKey: input.idempotencyKey,
-      email: input.buyerEmail,
-    });
+    orderId: string;
+    channelOrderNo: string;
+    buyerEmail?: string;
+    providerPurchaseId: string;
+    productCode: string;
+    idempotencyKey: string;
+  }) {
+    const db = this.prisma.client;
 
     /*
-     * Provider accepted the purchase.
-     *
-     * The actual eSIM has NOT been issued to us yet.
-     * We are waiting for eventType = 1.
+     * Record that this particular eSIM purchase is being attempted.
      */
-    await db.orm.public.ProviderPurchase
-      .where({ id: input.providerPurchaseId })
-      .update({
+    const purchase = await db.orm.public.ProviderPurchase.where({
+      id: input.providerPurchaseId,
+    }).first();
+
+    if (!purchase) {
+      return;
+    }
+
+    const updatedPurchase = await db.orm.public.ProviderPurchase.where({
+      id: input.providerPurchaseId,
+    }).update({
+      status: 'PROCESSING',
+      attempts: purchase.attempts + 1,
+    });
+
+    if (!updatedPurchase) {
+      return;
+    }
+
+    try {
+      const result = await this.provider.createOrder({
+        productCode: input.productCode,
+        channelOrderNo: input.channelOrderNo,
+        idempotencyKey: input.idempotencyKey,
+        email: input.buyerEmail,
+      });
+
+      /*
+       * Provider accepted the purchase.
+       *
+       * The actual eSIM has NOT been issued to us yet.
+       * We are waiting for eventType = 1.
+       */
+      await db.orm.public.ProviderPurchase.where({
+        id: input.providerPurchaseId,
+      }).update({
         status: 'AWAITING_WEBHOOK',
         providerOrderNo: result.providerOrderNo,
         failureCode: null,
         failureMessage: null,
       });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Unknown provider error';
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Unknown provider error';
 
-    /*
-     * Keep the purchase record.
-     *
-     * We do NOT create another ProviderPurchase.
-     * A future retry will reuse the exact same idempotencyKey.
-     */
-    await db.orm.public.ProviderPurchase
-      .where({ id: input.providerPurchaseId })
-      .update({
+      /*
+       * Keep the purchase record.
+       *
+       * We do NOT create another ProviderPurchase.
+       * A future retry will reuse the exact same idempotencyKey.
+       */
+      await db.orm.public.ProviderPurchase.where({
+        id: input.providerPurchaseId,
+      }).update({
         status: 'PENDING',
         failureMessage: message,
       });
+    }
   }
-}
 }

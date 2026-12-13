@@ -5,9 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import {
-  timingSafeEqual,
-} from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 
 import { PrismaService } from '../prisma/prisma.service.js';
 import { generateWebhookSignature } from './provider-signature.js';
@@ -53,14 +51,11 @@ type ProviderWebhookPayload = {
 @Injectable()
 export class ProviderService {
   private readonly baseUrl =
-    process.env.PROVIDER_BASE_URL ??
-    'https://provider.example.com/openapi';
+    process.env.PROVIDER_BASE_URL ?? 'https://provider.example.com/openapi';
 
   private readonly accessToken = process.env.PROVIDER_ACCESS_TOKEN ?? '';
 
-  constructor(
-    private readonly prisma: PrismaService,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   async createOrder(
     input: CreateProviderOrderInput,
@@ -71,30 +66,23 @@ export class ProviderService {
       );
     }
 
-    const response = await fetch(
-      `${this.baseUrl}/eSIMApi/v2/order/create`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-          Authorization: `Bearer ${this.accessToken}`,
-        },
-        body: JSON.stringify({
-          productCode: input.productCode,
-          channelOrderNo: input.channelOrderNo,
-          idempotencyKey: input.idempotencyKey,
-          ...(input.startDate
-            ? { startDate: input.startDate }
-            : {}),
-          ...(input.email ? { email: input.email } : {}),
-        }),
+    const response = await fetch(`${this.baseUrl}/eSIMApi/v2/order/create`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8',
+        Authorization: `Bearer ${this.accessToken}`,
       },
-    );
+      body: JSON.stringify({
+        productCode: input.productCode,
+        channelOrderNo: input.channelOrderNo,
+        idempotencyKey: input.idempotencyKey,
+        ...(input.startDate ? { startDate: input.startDate } : {}),
+        ...(input.email ? { email: input.email } : {}),
+      }),
+    });
 
     if (!response.ok) {
-      throw new BadGatewayException(
-        `Provider HTTP error: ${response.status}`,
-      );
+      throw new BadGatewayException(`Provider HTTP error: ${response.status}`);
     }
 
     let result: ProviderResponse;
@@ -102,9 +90,7 @@ export class ProviderService {
     try {
       result = (await response.json()) as ProviderResponse;
     } catch {
-      throw new BadGatewayException(
-        'Provider returned invalid JSON.',
-      );
+      throw new BadGatewayException('Provider returned invalid JSON.');
     }
 
     if (result.code !== '0000') {
@@ -124,107 +110,93 @@ export class ProviderService {
     };
   }
 
-  async handleWebhook(
-  payload: ProviderWebhookPayload,
-): Promise<void> {
-  this.verifyWebhookSignature(payload);
+  async handleWebhook(payload: ProviderWebhookPayload): Promise<void> {
+    this.verifyWebhookSignature(payload);
 
-  const eventType = payload.data?.eventType;
+    const eventType = payload.data?.eventType;
 
-  if (eventType !== 1) {
-    return;
-  }
+    if (eventType !== 1) {
+      return;
+    }
 
-  const idempotencyKey = payload.data?.idempotencyKey;
+    const idempotencyKey = payload.data?.idempotencyKey;
 
-  if (!idempotencyKey) {
-    return;
-  }
+    if (!idempotencyKey) {
+      return;
+    }
 
-  const eventCode = payload.code ?? 'UNKNOWN';
-  const eventKey = `provider:1:${idempotencyKey}:${eventCode}`;
+    const eventCode = payload.code ?? 'UNKNOWN';
+    const eventKey = `provider:1:${idempotencyKey}:${eventCode}`;
 
-  const db = this.prisma.client;
+    const db = this.prisma.client;
 
-  try {
-    await db.orm.public.WebhookEvent.create({
+    try {
+      await db.orm.public.WebhookEvent.create({
         provider: 'ESIM_PROVIDER',
         eventType: 1,
         eventKey,
         signature: payload.sign ?? null,
         payload: JSON.stringify(payload),
         status: 'RECEIVED',
-    });
+      });
     } catch {
-    const existingEvent = await db.orm.public.WebhookEvent
-        .where({ eventKey })
-        .first();
+      const existingEvent = await db.orm.public.WebhookEvent.where({
+        eventKey,
+      }).first();
 
-    if (existingEvent) {
+      if (existingEvent) {
         return;
+      }
+
+      throw new BadGatewayException('Unable to record provider webhook event.');
     }
 
-    throw new BadGatewayException(
-        'Unable to record provider webhook event.',
-    );
-}
+    const purchase = await db.orm.public.ProviderPurchase.where({
+      idempotencyKey,
+    }).first();
 
-  const purchase = await db.orm.public.ProviderPurchase
-    .where({ idempotencyKey })
-    .first();
-
-  if (!purchase) {
-    await db.orm.public.WebhookEvent
-      .where({ eventKey })
-      .update({
+    if (!purchase) {
+      await db.orm.public.WebhookEvent.where({ eventKey }).update({
         status: 'IGNORED',
         processedAt: new Date(),
         errorMessage: 'Provider purchase not found.',
       });
 
-    return;
-  }
+      return;
+    }
 
-  if (payload.code !== '0000') {
-    await db.orm.public.ProviderPurchase
-      .where({ id: purchase.id })
-      .update({
+    if (payload.code !== '0000') {
+      await db.orm.public.ProviderPurchase.where({ id: purchase.id }).update({
         status: 'FAILED',
         failureCode: payload.code ?? null,
         failureMessage: payload.msg ?? null,
       });
 
-    await db.orm.public.WebhookEvent
-      .where({ eventKey })
-      .update({
+      await db.orm.public.WebhookEvent.where({ eventKey }).update({
         status: 'PROCESSED',
         processedAt: new Date(),
       });
 
-    return;
-  }
+      return;
+    }
 
-  const orderInfo = payload.data?.orderInfo;
+    const orderInfo = payload.data?.orderInfo;
 
-  if (!orderInfo?.orderNo || !orderInfo.iccid || !orderInfo.qrCode) {
-    await db.orm.public.WebhookEvent
-      .where({ eventKey })
-      .update({
+    if (!orderInfo?.orderNo || !orderInfo.iccid || !orderInfo.qrCode) {
+      await db.orm.public.WebhookEvent.where({ eventKey }).update({
         status: 'FAILED',
         processedAt: new Date(),
         errorMessage: 'Successful webhook is missing eSIM information.',
       });
 
-    return;
-  }
+      return;
+    }
 
-  const lpaCode = orderInfo.qrCode.startsWith('LPA:')
-    ? orderInfo.qrCode
-    : null;
+    const lpaCode = orderInfo.qrCode.startsWith('LPA:')
+      ? orderInfo.qrCode
+      : null;
 
-  await db.orm.public.ProviderPurchase
-    .where({ id: purchase.id })
-    .update({
+    await db.orm.public.ProviderPurchase.where({ id: purchase.id }).update({
       status: 'ISSUED',
       providerOrderNo: orderInfo.orderNo,
       completedAt: new Date(),
@@ -232,58 +204,48 @@ export class ProviderService {
       failureMessage: null,
     });
 
-  await db.orm.public.ESIM
-    .where({ providerPurchaseId: purchase.id })
-    .update({
+    await db.orm.public.ESIM.where({ providerPurchaseId: purchase.id }).update({
       status: 'ISSUED',
       iccid: orderInfo.iccid,
       qrCode: orderInfo.qrCode,
       lpaCode,
     });
 
-  await db.orm.public.WebhookEvent
-    .where({ eventKey })
-    .update({
+    await db.orm.public.WebhookEvent.where({ eventKey }).update({
       status: 'PROCESSED',
       processedAt: new Date(),
       errorMessage: null,
     });
-}
+  }
 
-private verifyWebhookSignature(payload: ProviderWebhookPayload,): void {
+  private verifyWebhookSignature(payload: ProviderWebhookPayload): void {
     const receivedSign = payload.sign;
 
     if (!receivedSign) {
-        throw new UnauthorizedException(
-        'Provider webhook signature is missing.',
-        );
+      throw new UnauthorizedException('Provider webhook signature is missing.');
     }
 
-    const secret =
-        process.env.PROVIDER_WEBHOOK_SECRET ?? '';
+    const secret = process.env.PROVIDER_WEBHOOK_SECRET ?? '';
 
     if (!secret) {
-        throw new ServiceUnavailableException(
+      throw new ServiceUnavailableException(
         'Provider webhook secret is not configured.',
-        );
+      );
     }
 
     const expectedSign = generateWebhookSignature(
-        payload as unknown as Record<string, unknown>,
-        secret,
+      payload as unknown as Record<string, unknown>,
+      secret,
     );
 
     const received = Buffer.from(receivedSign, 'utf8');
     const expected = Buffer.from(expectedSign, 'utf8');
 
     if (
-        received.length !== expected.length ||
-        !timingSafeEqual(received, expected)
+      received.length !== expected.length ||
+      !timingSafeEqual(received, expected)
     ) {
-        throw new UnauthorizedException(
-        'Invalid provider webhook signature.',
-        );
+      throw new UnauthorizedException('Invalid provider webhook signature.');
     }
   }
 }
-

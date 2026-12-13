@@ -5,11 +5,7 @@ export function flattenWebhookPayload(
   prefix: string,
   output: Record<string, string>,
 ): void {
-  if (
-    value === null ||
-    value === undefined ||
-    value === ''
-  ) {
+  if (value === null || value === undefined || value === '') {
     return;
   }
 
@@ -29,15 +25,9 @@ export function flattenWebhookPayload(
     for (const [key, nestedValue] of Object.entries(
       value as Record<string, unknown>,
     )) {
-      const path = prefix
-        ? `${prefix}.${key}`
-        : key;
+      const path = prefix ? `${prefix}.${key}` : key;
 
-      flattenWebhookPayload(
-        nestedValue,
-        path,
-        output,
-      );
+      flattenWebhookPayload(nestedValue, path, output);
     }
 
     return;
@@ -52,23 +42,15 @@ export function generateWebhookSignature(
 ): string {
   const flattened: Record<string, string> = {};
 
-  flattenWebhookPayload(
-    payload,
-    '',
-    flattened,
-  );
+  flattenWebhookPayload(payload, '', flattened);
 
   delete flattened['sign'];
 
   const joined = Object.entries(flattened)
     .filter(([, value]) => value !== '')
-    .sort(([keyA], [keyB]) =>
-      keyA < keyB ? -1 : keyA > keyB ? 1 : 0,
-    )
+    .sort(([keyA], [keyB]) => (keyA < keyB ? -1 : keyA > keyB ? 1 : 0))
     .map(([key, value]) => `${key}${value}`)
     .join('');
 
-  return createHash('md5')
-    .update(`${secret}${joined}${secret}`)
-    .digest('hex');
+  return createHash('md5').update(`${secret}${joined}${secret}`).digest('hex');
 }

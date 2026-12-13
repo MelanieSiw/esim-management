@@ -6,10 +6,7 @@ export type ChannelRule = {
   maxPriceRatio?: number;
 };
 
-export const CHANNEL_RULES: Record<
-  ChannelRule['code'],
-  ChannelRule
-> = {
+export const CHANNEL_RULES: Record<ChannelRule['code'], ChannelRule> = {
   WEBSITE: {
     code: 'WEBSITE',
     name: 'Website',

@@ -279,9 +279,7 @@ function buildTitle(
   );
 
   const dataPart = labels.length === 1 ? labels[0] : labels.join('/');
-  const days = variations.map(
-    (v) => v.days,
-  );
+  const days = variations.map((v) => v.days);
 
   const daysPart = formatDaysForTitle(days);
   return `${countryLabel} ${typeLabel}` + ` ${dataPart}, ${daysPart}`;
@@ -315,16 +313,14 @@ function makeListing(
     title: buildTitle(countryLabel, productType, variations),
 
     tier1Name:
-    new Set(variations.map((v) => v.dataLabel)).size > 1
+      new Set(variations.map((v) => v.dataLabel)).size > 1
         ? productType === 'DAILY_PACK'
-        ? 'Data per day'
-        : 'Data'
+          ? 'Data per day'
+          : 'Data'
         : 'Days',
 
     tier2Name:
-    new Set(variations.map((v) => v.dataLabel)).size > 1
-        ? 'Days'
-        : '',
+      new Set(variations.map((v) => v.dataLabel)).size > 1 ? 'Days' : '',
 
     variations,
     minPrice: Math.min(...prices),
@@ -390,9 +386,7 @@ function splitMarketplaceProducts(
   }
 
   const pick = (r: number[], c: number[]) =>
-    products.filter(
-      (p) => r.includes(dataRank(p)) && c.includes(getDays(p)),
-    );
+    products.filter((p) => r.includes(dataRank(p)) && c.includes(getDays(p)));
 
   const fits = (r: number[], c: number[]) =>
     satisfiesRules(pick(r, c), channel, multiplier, usdToMyr, margin);
@@ -457,10 +451,7 @@ function splitMarketplaceProducts(
 /* Validation                                                          */
 /* ------------------------------------------------------------------ */
 
-export function validateListing(
-  listing: GeneratedListing,
-  margin = 0,
-): void {
+export function validateListing(listing: GeneratedListing, margin = 0): void {
   const rules = CHANNEL_RULES[listing.channel];
 
   if (listing.variations.length === 0) {
@@ -484,13 +475,13 @@ export function validateListing(
 
   const tierCount = [listing.tier1Name, listing.tier2Name].filter(
     Boolean,
-    ).length;
+  ).length;
 
-    if (tierCount < 1 || tierCount > rules.maxVariationTiers) {
+  if (tierCount < 1 || tierCount > rules.maxVariationTiers) {
     throw new Error(
-        `${listing.title} has invalid variation tier count: ${tierCount}`,
+      `${listing.title} has invalid variation tier count: ${tierCount}`,
     );
-    }
+  }
 
   // Full-grid check: |data values| x |day values| must equal the SKU count.
   const dataValues = new Set(listing.variations.map((v) => v.dataLabel)).size;
