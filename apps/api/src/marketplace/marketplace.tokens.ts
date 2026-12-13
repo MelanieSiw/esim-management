@@ -1,0 +1,11 @@
+export const MARKETPLACE_HTTP_CLIENT = Symbol(
+  'MARKETPLACE_HTTP_CLIENT',
+);
+
+export const LAZADA_PRICE_UPDATER = Symbol(
+  'LAZADA_PRICE_UPDATER',
+);
+
+export const LAZADA_API_OPTIONS = Symbol(
+  'LAZADA_API_OPTIONS',
+);

@@ -15,6 +15,7 @@ const config: Config = {
   extensionsToTreatAsEsm: ['.ts'],
   rootDir: '.',
   testRegex: '.*\\.spec\\.ts$',
+
   transform: {
     '^.+\\.(t|j)s$': [
       'ts-jest',
@@ -23,17 +24,24 @@ const config: Config = {
       },
     ],
   },
+
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
     ...pathsToModuleNameMapper(paths, {
       prefix: '<rootDir>/',
     }),
   },
+
+  setupFiles: [
+    '<rootDir>/test/jest.setup.ts',
+  ],
+
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
     'libs/**/*.(t|j)s',
     'apps/**/*.(t|j)s',
   ],
+
   coverageDirectory: './coverage',
   testEnvironment: 'node',
 };
