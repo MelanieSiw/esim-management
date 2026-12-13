@@ -135,7 +135,7 @@ async function main(): Promise<void> {
           }
         : channel === 'WEBSITE'
           ? {
-              separateTopTier: true,
+              separateTopTier: false,
             }
           : undefined;
 
