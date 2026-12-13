@@ -7,6 +7,7 @@ import {
   type ProviderProduct as GroupingProduct,
 } from '../listings/grouping.js';
 import { DEFAULT_PRICING } from '../listings/pricing.js';
+import { MarketplaceService } from '../marketplace/marketplace.service.js';
 
 type DatabaseChannelCode = 'WEBSITE' | 'SHOPEE_MY' | 'LAZADA_MY';
 type SyncChannel = {
@@ -53,7 +54,7 @@ const SYNC_CHANNELS: SyncChannel[] = [
 
 @Injectable()
 export class CatalogueService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly marketplaceService: MarketplaceService,) {}
 
   async sync() {
     const db = this.prisma.client;
@@ -272,11 +273,12 @@ export class CatalogueService {
     variationId: string,
     price: number,
     ) {
-        if (!Number.isFinite(price) || price <= 0) {
-            throw new BadRequestException(
-                'Price must be greater than zero.',
-            );
-        }
+    if (!Number.isFinite(price) || price <= 0) {
+        throw new BadRequestException(
+        'Price must be greater than zero.',
+        );
+    }
+
     const db = this.prisma.client;
 
     const listing = await db.orm.public.Listing
@@ -313,7 +315,9 @@ export class CatalogueService {
         return price;
         }
 
-        return Number(item.priceOverride ?? item.sellingPrice);
+        return Number(
+        item.priceOverride ?? item.sellingPrice,
+        );
     });
 
     const lowestPrice = Math.min(...effectivePrices);
@@ -321,19 +325,15 @@ export class CatalogueService {
 
     const channel = listing.channel;
 
-    if (
-        channel.maxPriceRatio &&
-        lowestPrice > 0
-    ) {
-        const maxPriceRatio =
-        highestPrice / lowestPrice;
+    if (channel.maxPriceRatio && lowestPrice > 0) {
+        const maxPriceRatio = highestPrice / lowestPrice;
 
         if (
         maxPriceRatio >
         Number(channel.maxPriceRatio)
         ) {
         throw new BadRequestException(
-        `Price override violates ${channel.name} price ratio limit.`,
+            `Price override violates ${channel.name} price ratio limit.`,
         );
         }
     }
@@ -348,6 +348,75 @@ export class CatalogueService {
         priceSyncError: null,
         });
 
-    return updated;
+    if (!updated) {
+        throw new NotFoundException(
+        `Listing variation not found: ${variationId}`,
+        );
+    }
+
+    if (channel.code === 'WEBSITE') {
+        return db.orm.public.ListingVariation
+        .where({ id: variationId })
+        .update({
+            priceSyncStatus: 'SYNCED',
+            priceSyncedAt: new Date(),
+            priceSyncError: null,
+        });
+    }
+
+    if (
+        channel.code !== 'SHOPEE_MY' &&
+        channel.code !== 'LAZADA_MY'
+    ) {
+        throw new BadRequestException(
+        `Unsupported marketplace channel: ${channel.code}`,
+        );
+    }
+
+    try {
+        const syncResult =
+        await this.marketplaceService.updatePrice(
+            channel.code,
+            {
+            listingId,
+            variationId,
+            channelSku:
+                variation.channelSku ?? variation.sku,
+            price: price.toFixed(2),
+            currency: 'MYR',
+            },
+        );
+
+        if (!syncResult.success) {
+        return db.orm.public.ListingVariation
+            .where({ id: variationId })
+            .update({
+            priceSyncStatus: 'FAILED',
+            priceSyncError:
+                syncResult.errorMessage ??
+                'Marketplace price synchronization failed.',
+            });
+        }
+
+        return db.orm.public.ListingVariation
+        .where({ id: variationId })
+        .update({
+            priceSyncStatus: 'SYNCED',
+            priceSyncedAt: new Date(),
+            priceSyncError: null,
+        });
+    } catch (error) {
+        const message =
+        error instanceof Error
+            ? error.message
+            : 'Marketplace price synchronization failed.';
+
+        return db.orm.public.ListingVariation
+        .where({ id: variationId })
+        .update({
+            priceSyncStatus: 'FAILED',
+            priceSyncError: message,
+        });
+    }
     }
 }
