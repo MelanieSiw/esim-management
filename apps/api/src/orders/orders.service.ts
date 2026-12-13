@@ -208,6 +208,59 @@ export class OrdersService {
     return result.order;
   }
 
+  async getEsims(orderId: string) {
+    const db = this.prisma.client;
+
+    const order = await db.orm.public.Order.where({
+      id: orderId,
+    }).first();
+
+    if (!order) {
+      throw new NotFoundException(`Order not found: ${orderId}`);
+    }
+
+    const orderItems = await db.orm.public.OrderItem
+      .where({ orderId })
+      .all();
+
+    const esims = [];
+
+    for (const orderItem of orderItems) {
+      const purchases = await db.orm.public.ProviderPurchase
+        .where({ orderItemId: orderItem.id })
+        .all();
+
+      for (const purchase of purchases) {
+        const esim = await db.orm.public.ESIM
+          .where({ providerPurchaseId: purchase.id })
+          .first();
+
+        /*
+         * Only ISSUED eSIMs are customer-deliverable.
+         *
+         * PENDING:
+         *   Provider has not issued the eSIM yet.
+         *
+         * REVOKED:
+         *   The eSIM has been refunded/revoked and must never
+         *   be shown or delivered again.
+         */
+        if (!esim || esim.status !== 'ISSUED') {
+          continue;
+        }
+
+        esims.push({
+          id: esim.id,
+          iccid: esim.iccid,
+          qrCode: esim.qrCode,
+          lpaCode: esim.lpaCode,
+        });
+      }
+    }
+
+    return esims;
+  }
+
   private async submitProviderPurchase(input: {
     orderId: string;
     channelOrderNo: string;

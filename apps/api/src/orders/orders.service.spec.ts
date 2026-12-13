@@ -270,4 +270,209 @@ describe('OrdersService', () => {
 
     expect(providerMock.createOrder).toHaveBeenCalledTimes(1);
   });
+
+  it('does not return a revoked eSIM', async () => {
+    const suffix = randomUUID();
+
+    const channel = await db.orm.public.Channel.create({
+      code: `TEST-${suffix}`.toUpperCase(),
+      name: 'eSIM Retrieval Test Channel',
+    });
+
+    const productCode = `TEST-${suffix}`;
+
+    await db.orm.public.ProviderProduct.create({
+      productCode,
+      productName: 'eSIM Retrieval Test Product',
+      productType: 'DATA_PACK',
+      countryCodeList: ['MY'],
+      mccList: [],
+      netPrice: '2.0000',
+      periodType: 1,
+      usagePeriod: 7,
+      validityPeriod: 60,
+      dataLimited: 'LIMITED',
+      dataTotal: '10',
+      dataUnit: 'GB',
+      activeType: 'AUTO_ACTIVATE',
+      ruleDesc: null,
+      cardType: 'ESIM',
+      lastModifiedTime: new Date(),
+    });
+
+    const listing = await db.orm.public.Listing.create({
+      channelId: channel.id,
+      title: `eSIM Retrieval Test Listing ${suffix}`,
+      destination: 'Malaysia',
+      productType: 'DATA_PACK',
+      tier1Name: 'Data',
+      tier2Name: 'Duration',
+      skuCount: 1,
+      variationTierCount: 2,
+      lowestPrice: '20.00',
+      highestPrice: '20.00',
+      priceRatio: '1.0000',
+      status: 'ACTIVE',
+    });
+
+    const variation = await db.orm.public.ListingVariation.create({
+      listingId: listing.id,
+      productCode,
+      sku: `SKU-${suffix}`,
+      displayName: '10GB / 7 Days',
+      basePrice: '8.00',
+      sellingPrice: '20.00',
+      variationTier1: '10GB',
+      variationTier2: '7 Days',
+      isActive: true,
+    });
+
+    const order = await service.create({
+      channel: channel.code,
+      channelOrderId: `ORDER-${suffix}`,
+      buyerEmail: 'test@example.com',
+      items: [
+        {
+          listingVariationId: variation.id,
+          quantity: 1,
+        },
+      ],
+    });
+
+    const orderItem = await db.orm.public.OrderItem
+      .where({ orderId: order.id })
+      .first();
+
+    expect(orderItem).toBeDefined();
+
+    const purchase = await db.orm.public.ProviderPurchase
+      .where({ orderItemId: orderItem!.id })
+      .first();
+
+    expect(purchase).toBeDefined();
+
+    await db.orm.public.ProviderPurchase.where({
+      id: purchase!.id,
+    }).update({
+      status: 'REFUNDED',
+    });
+
+    await db.orm.public.ESIM.where({
+      providerPurchaseId: purchase!.id,
+    }).update({
+      status: 'REVOKED',
+      revokedAt: new Date(),
+    });
+
+    const esims = await service.getEsims(order.id);
+
+    expect(esims).toEqual([]);
+  });
+
+  it('returns an issued eSIM with QR and LPA data', async () => {
+    const suffix = randomUUID();
+
+    const channel = await db.orm.public.Channel.create({
+      code: `TEST-${suffix}`.toUpperCase(),
+      name: 'Issued eSIM Retrieval Test Channel',
+    });
+
+    const productCode = `TEST-${suffix}`;
+
+    await db.orm.public.ProviderProduct.create({
+      productCode,
+      productName: 'Issued eSIM Retrieval Test Product',
+      productType: 'DATA_PACK',
+      countryCodeList: ['MY'],
+      mccList: [],
+      netPrice: '2.0000',
+      periodType: 1,
+      usagePeriod: 7,
+      validityPeriod: 60,
+      dataLimited: 'LIMITED',
+      dataTotal: '10',
+      dataUnit: 'GB',
+      activeType: 'AUTO_ACTIVATE',
+      ruleDesc: null,
+      cardType: 'ESIM',
+      lastModifiedTime: new Date(),
+    });
+
+    const listing = await db.orm.public.Listing.create({
+      channelId: channel.id,
+      title: `Issued eSIM Retrieval Test Listing ${suffix}`,
+      destination: 'Malaysia',
+      productType: 'DATA_PACK',
+      tier1Name: 'Data',
+      tier2Name: 'Duration',
+      skuCount: 1,
+      variationTierCount: 2,
+      lowestPrice: '20.00',
+      highestPrice: '20.00',
+      priceRatio: '1.0000',
+      status: 'ACTIVE',
+    });
+
+    const variation = await db.orm.public.ListingVariation.create({
+      listingId: listing.id,
+      productCode,
+      sku: `SKU-${suffix}`,
+      displayName: '10GB / 7 Days',
+      basePrice: '8.00',
+      sellingPrice: '20.00',
+      variationTier1: '10GB',
+      variationTier2: '7 Days',
+      isActive: true,
+    });
+
+    const order = await service.create({
+      channel: channel.code,
+      channelOrderId: `ORDER-${suffix}`,
+      buyerEmail: 'test@example.com',
+      items: [
+        {
+          listingVariationId: variation.id,
+          quantity: 1,
+        },
+      ],
+    });
+
+    const orderItem = await db.orm.public.OrderItem
+      .where({ orderId: order.id })
+      .first();
+
+    expect(orderItem).toBeDefined();
+
+    const purchase = await db.orm.public.ProviderPurchase
+      .where({ orderItemId: orderItem!.id })
+      .first();
+
+    expect(purchase).toBeDefined();
+
+    await db.orm.public.ProviderPurchase.where({
+      id: purchase!.id,
+    }).update({
+      status: 'ISSUED',
+    });
+
+    const iccid = `898821234567${suffix.replaceAll('-', '').slice(0, 8)}`;
+    await db.orm.public.ESIM.where({
+      providerPurchaseId: purchase!.id,
+    }).update({
+      status: 'ISSUED',
+      iccid,
+      qrCode: 'LPA:1$test.activation.server$ABC123',
+      lpaCode: 'LPA:1$test.activation.server$ABC123',
+    });
+
+    const esims = await service.getEsims(order.id);
+
+    expect(esims).toHaveLength(1);
+    expect(esims[0]).toEqual({
+      id: expect.any(String),
+      iccid: iccid,
+      qrCode: 'LPA:1$test.activation.server$ABC123',
+      lpaCode: 'LPA:1$test.activation.server$ABC123',
+    });
+  });
 });

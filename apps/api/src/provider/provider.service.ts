@@ -156,6 +156,17 @@ export class ProviderService {
             return;
         }
 
+        if (purchase.status === 'REFUNDED') {
+            await tx.orm.public.WebhookEvent.where({ eventKey }).update({
+                status: 'IGNORED',
+                processedAt: new Date(),
+                errorMessage:
+                'Provider webhook ignored because the purchase was already refunded.',
+            });
+
+            return;
+        }
+
         if (payload.code !== '0000') {
             await tx.orm.public.ProviderPurchase.where({
             id: purchase.id,
