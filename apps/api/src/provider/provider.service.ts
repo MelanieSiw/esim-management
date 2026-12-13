@@ -116,106 +116,117 @@ export class ProviderService {
     const eventType = payload.data?.eventType;
 
     if (eventType !== 1) {
-      return;
+        return;
     }
 
     const idempotencyKey = payload.data?.idempotencyKey;
 
     if (!idempotencyKey) {
-      return;
+        return;
     }
 
     const eventCode = payload.code ?? 'UNKNOWN';
-    const eventKey = `provider:1:${idempotencyKey}:${eventCode}`;
+    const providerOrderNo = payload.data?.orderInfo?.orderNo ?? 'NO_ORDER';
+    const eventKey = `ESIM_PROVIDER:1:${idempotencyKey}:${providerOrderNo}:${eventCode}`;
 
     const db = this.prisma.client;
 
     try {
-      await db.orm.public.WebhookEvent.create({
-        provider: 'ESIM_PROVIDER',
-        eventType: 1,
-        eventKey,
-        signature: payload.sign ?? null,
-        payload: JSON.stringify(payload),
-        status: 'RECEIVED',
-      });
-    } catch {
-      const existingEvent = await db.orm.public.WebhookEvent.where({
-        eventKey,
-      }).first();
+        await db.transaction(async (tx) => {
+        await tx.orm.public.WebhookEvent.create({
+            provider: 'ESIM_PROVIDER',
+            eventType: 1,
+            eventKey,
+            signature: payload.sign ?? null,
+            payload: JSON.stringify(payload),
+            status: 'RECEIVED',
+        });
 
-      if (existingEvent) {
+        const purchase = await tx.orm.public.ProviderPurchase.where({
+            idempotencyKey,
+        }).first();
+
+        if (!purchase) {
+            await tx.orm.public.WebhookEvent.where({ eventKey }).update({
+            status: 'IGNORED',
+            processedAt: new Date(),
+            errorMessage: 'Provider purchase not found.',
+            });
+
+            return;
+        }
+
+        if (payload.code !== '0000') {
+            await tx.orm.public.ProviderPurchase.where({
+            id: purchase.id,
+            }).update({
+            status: 'FAILED',
+            failureCode: payload.code ?? null,
+            failureMessage: payload.msg ?? null,
+            });
+
+            await tx.orm.public.WebhookEvent.where({ eventKey }).update({
+            status: 'PROCESSED',
+            processedAt: new Date(),
+            });
+
+            return;
+        }
+
+        const orderInfo = payload.data?.orderInfo;
+
+        if (!orderInfo?.orderNo || !orderInfo.iccid || !orderInfo.qrCode) {
+            await tx.orm.public.WebhookEvent.where({ eventKey }).update({
+            status: 'FAILED',
+            processedAt: new Date(),
+            errorMessage: 'Successful webhook is missing eSIM information.',
+            });
+
+            return;
+        }
+
+        const lpaCode = orderInfo.qrCode.startsWith('LPA:')
+            ? orderInfo.qrCode
+            : null;
+
+        await tx.orm.public.ProviderPurchase.where({
+            id: purchase.id,
+        }).update({
+            status: 'ISSUED',
+            providerOrderNo: orderInfo.orderNo,
+            completedAt: new Date(),
+            failureCode: null,
+            failureMessage: null,
+        });
+
+        await tx.orm.public.ESIM.where({
+            providerPurchaseId: purchase.id,
+        }).update({
+            status: 'ISSUED',
+            iccid: orderInfo.iccid,
+            qrCode: orderInfo.qrCode,
+            lpaCode,
+        });
+
+        await tx.orm.public.WebhookEvent.where({ eventKey }).update({
+            status: 'PROCESSED',
+            processedAt: new Date(),
+            errorMessage: null,
+        });
+        });
+    } catch (error) {
+        const message =
+        error instanceof Error ? error.message : 'Unknown webhook error';
+
+        if (
+        message.includes('WebhookEvent') &&
+        message.includes('eventKey')
+        ) {
         return;
-      }
+        }
 
-      throw new BadGatewayException('Unable to record provider webhook event.');
+        throw error;
     }
-
-    const purchase = await db.orm.public.ProviderPurchase.where({
-      idempotencyKey,
-    }).first();
-
-    if (!purchase) {
-      await db.orm.public.WebhookEvent.where({ eventKey }).update({
-        status: 'IGNORED',
-        processedAt: new Date(),
-        errorMessage: 'Provider purchase not found.',
-      });
-
-      return;
-    }
-
-    if (payload.code !== '0000') {
-      await db.orm.public.ProviderPurchase.where({ id: purchase.id }).update({
-        status: 'FAILED',
-        failureCode: payload.code ?? null,
-        failureMessage: payload.msg ?? null,
-      });
-
-      await db.orm.public.WebhookEvent.where({ eventKey }).update({
-        status: 'PROCESSED',
-        processedAt: new Date(),
-      });
-
-      return;
-    }
-
-    const orderInfo = payload.data?.orderInfo;
-
-    if (!orderInfo?.orderNo || !orderInfo.iccid || !orderInfo.qrCode) {
-      await db.orm.public.WebhookEvent.where({ eventKey }).update({
-        status: 'FAILED',
-        processedAt: new Date(),
-        errorMessage: 'Successful webhook is missing eSIM information.',
-      });
-
-      return;
-    }
-
-    const lpaCode = orderInfo.qrCode.startsWith('LPA:')
-      ? orderInfo.qrCode
-      : null;
-
-    await db.orm.public.ProviderPurchase.where({ id: purchase.id }).update({
-      status: 'ISSUED',
-      providerOrderNo: orderInfo.orderNo,
-      completedAt: new Date(),
-      failureCode: null,
-      failureMessage: null,
-    });
-
-    await db.orm.public.ESIM.where({ providerPurchaseId: purchase.id }).update({
-      status: 'ISSUED',
-      iccid: orderInfo.iccid,
-      qrCode: orderInfo.qrCode,
-      lpaCode,
-    });
-
-    await db.orm.public.WebhookEvent.where({ eventKey }).update({
-      status: 'PROCESSED',
-      processedAt: new Date(),
-      errorMessage: null,
-    });
   }
 
   private verifyWebhookSignature(payload: ProviderWebhookPayload): void {
