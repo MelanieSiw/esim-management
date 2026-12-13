@@ -8,6 +8,7 @@ import {
 } from '../listings/grouping.js';
 import { DEFAULT_PRICING } from '../listings/pricing.js';
 import { MarketplaceService } from '../marketplace/marketplace.service.js';
+import { SettingsService } from '../settings/settings.service.js';
 
 type DatabaseChannelCode = 'WEBSITE' | 'SHOPEE_MY' | 'LAZADA_MY';
 type SyncChannel = {
@@ -54,7 +55,73 @@ const SYNC_CHANNELS: SyncChannel[] = [
 
 @Injectable()
 export class CatalogueService {
-  constructor(private readonly prisma: PrismaService, private readonly marketplaceService: MarketplaceService,) {}
+  constructor(private readonly prisma: PrismaService, private readonly marketplaceService: MarketplaceService, private readonly settingsService: SettingsService,) {}
+
+  async list(channelCode?: string) {
+    const db = this.prisma.client;
+
+    const channels = await db.orm.public.Channel.all();
+
+    const normalizedChannel = channelCode?.trim().toUpperCase();
+
+    const selectedChannels = normalizedChannel
+        ? channels.filter((channel) => channel.code === normalizedChannel)
+        : channels;
+
+    const listings = [];
+
+    for (const channel of selectedChannels) {
+        const channelListings = await db.orm.public.Listing
+        .where({ channelId: channel.id })
+        .include('variations')
+        .all();
+
+        for (const listing of channelListings) {
+        const variations = listing.variations ?? [];
+
+        listings.push({
+            id: listing.id,
+            channel: channel.code,
+            channelName: channel.name,
+            title: listing.title,
+            destination: listing.destination,
+            productType: listing.productType,
+            tier1Name: listing.tier1Name,
+            tier2Name: listing.tier2Name,
+            skuCount: listing.skuCount,
+            variationTierCount: listing.variationTierCount,
+            lowestPrice: listing.lowestPrice,
+            highestPrice: listing.highestPrice,
+            priceRatio: listing.priceRatio,
+            status: listing.status,
+            channelListingId: listing.channelListingId,
+            maxSkuCount: channel.maxSkuCount,
+            maxVariationTiers: channel.maxVariationTiers,
+            maxPriceRatio: channel.maxPriceRatio,
+            variations: variations.map((variation) => ({
+            id: variation.id,
+            productCode: variation.productCode,
+            sku: variation.sku,
+            displayName: variation.displayName,
+            basePrice: variation.basePrice,
+            sellingPrice: variation.sellingPrice,
+            priceOverride: variation.priceOverride,
+            effectivePrice:
+                variation.priceOverride ?? variation.sellingPrice,
+            priceSyncStatus: variation.priceSyncStatus,
+            priceSyncedAt: variation.priceSyncedAt,
+            priceSyncError: variation.priceSyncError,
+            channelSku: variation.channelSku,
+            variationTier1: variation.variationTier1,
+            variationTier2: variation.variationTier2,
+            isActive: variation.isActive,
+            })),
+        });
+        }
+    }
+
+    return listings;
+    }
 
   async sync() {
     const db = this.prisma.client;
@@ -99,12 +166,13 @@ export class CatalogueService {
     };
 
     for (const channel of SYNC_CHANNELS) {
+      const pricing = await this.settingsService.getPricing();
       const generatedListings = buildListings(
         groupingProducts,
         channel.groupingChannel,
         {
-          multiplier: DEFAULT_PRICING.markupMultiplier,
-          usdToMyr: DEFAULT_PRICING.usdToMyr,
+          multiplier: Number(pricing.markup),
+          usdToMyr: Number(pricing.usdToMyr),
           ratioSafetyMargin:
             channel.groupingChannel === 'SHOPEE' ? 0.5 : 0,
         },

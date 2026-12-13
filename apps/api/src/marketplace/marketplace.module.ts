@@ -8,9 +8,11 @@ import { LazadaApiClient } from './lazada/lazada.api-client.js';
 import { FetchMarketplaceHttpClient } from './http/fetch-marketplace-http.client.js';
 
 import {
+    LAZADA_ADAPTER,
   LAZADA_API_OPTIONS,
   LAZADA_PRICE_UPDATER,
   MARKETPLACE_HTTP_CLIENT,
+  SHOPEE_ADAPTER,
   SHOPEE_API_OPTIONS,
   SHOPEE_PRICE_UPDATER,
 } from './marketplace.tokens.js';
@@ -18,8 +20,17 @@ import {
 @Module({
   providers: [
     MarketplaceService,
-
     ShopeeAdapter,
+    {
+    provide: SHOPEE_ADAPTER,
+    useExisting: ShopeeAdapter,
+    },
+
+    LazadaAdapter,
+    {
+    provide: LAZADA_ADAPTER,
+    useExisting: LazadaAdapter,
+    },
 
     {
       provide: SHOPEE_API_OPTIONS,
@@ -66,6 +77,8 @@ import {
 
   exports: [
     MarketplaceService,
+    SHOPEE_ADAPTER,
+    LAZADA_ADAPTER,
   ],
 })
 export class MarketplaceModule {}

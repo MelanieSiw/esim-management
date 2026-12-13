@@ -8,6 +8,7 @@ import { jest } from '@jest/globals';
 import { CatalogueService } from './catalogue.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MarketplaceService } from '../marketplace/marketplace.service.js';
+import { SettingsService } from "../settings/settings.service.js";
 
 describe('CatalogueService', () => {
   let service: CatalogueService;
@@ -42,6 +43,12 @@ describe('CatalogueService', () => {
         {
           provide: MarketplaceService,
           useValue: marketplaceService,
+        },
+        {
+          provide: SettingsService,
+          useValue: {
+            getSetting: jest.fn(),
+          },
         },
       ],
     }).compile();
@@ -180,6 +187,12 @@ describe('CatalogueService', () => {
               provide: MarketplaceService,
               useValue: {
                 updatePrice: jest.fn(),
+              },
+            },
+            {
+              provide: SettingsService,
+              useValue: {
+                getSetting: jest.fn(),
               },
             },
           ],
@@ -355,6 +368,12 @@ describe('CatalogueService', () => {
             {
               provide: MarketplaceService,
               useValue: marketplaceService,
+            },
+            {
+              provide: SettingsService,
+              useValue: {
+                getSetting: jest.fn(),
+              },
             },
           ],
         }).compile();
@@ -553,6 +572,12 @@ describe('CatalogueService', () => {
               provide: MarketplaceService,
               useValue: marketplaceService,
             },
+            {
+              provide: SettingsService,
+              useValue: {
+                getSetting: jest.fn(),
+              },
+            },
           ],
         }).compile();
 
@@ -712,6 +737,12 @@ describe('CatalogueService', () => {
               provide: MarketplaceService,
               useValue: marketplaceService,
             },
+            {
+              provide: SettingsService,
+              useValue: {
+                getSetting: jest.fn(),
+              },
+            },
           ],
         }).compile();
 
@@ -775,6 +806,12 @@ describe('CatalogueService', () => {
               provide: MarketplaceService,
               useValue: {
                 updatePrice: jest.fn(),
+              },
+            },
+            {
+              provide: SettingsService,
+              useValue: {
+                getSetting: jest.fn(),
               },
             },
           ],
@@ -854,6 +891,12 @@ describe('CatalogueService', () => {
               provide: MarketplaceService,
               useValue: {
                 updatePrice: jest.fn(),
+              },
+            },
+            {
+              provide: SettingsService,
+              useValue: {
+                getSetting: jest.fn(),
               },
             },
           ],

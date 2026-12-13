@@ -95,7 +95,7 @@ describe('RefundsService', () => {
     esimId = esim.id;
   });
 
-  afterEach(async () => {
+afterEach(async () => {
     await db.orm.public.ProviderCredit
       .where({
         providerPurchaseId,
@@ -107,6 +107,40 @@ describe('RefundsService', () => {
         providerPurchaseId,
       })
       .deleteAll();
+
+    const orderItem =
+      await db.orm.public.OrderItem
+        .where({
+          id: orderItemId,
+        })
+        .first();
+
+    const orderId = orderItem?.orderId;
+    const listingVariationId = orderItem?.listingVariationId;
+
+    const variation =
+      listingVariationId
+        ? await db.orm.public.ListingVariation
+            .where({
+              id: listingVariationId,
+            })
+            .first()
+        : null;
+
+    const listingId = variation?.listingId;
+
+    const listing =
+      listingId
+        ? await db.orm.public.Listing
+            .where({
+              id: listingId,
+            })
+            .first()
+        : null;
+
+    const channelId = listing?.channelId;
+
+    const productCode = variation?.productCode;
 
     await db.orm.public.ESIM
       .where({
@@ -125,6 +159,65 @@ describe('RefundsService', () => {
         id: orderItemId,
       })
       .delete();
+
+    if (orderId) {
+      await db.orm.public.Order
+        .where({
+          id: orderId,
+        })
+        .delete();
+    }
+
+    if (listingVariationId) {
+      await db.orm.public.ListingVariation
+        .where({
+          id: listingVariationId,
+        })
+        .delete();
+    }
+
+    if (listingId) {
+      await db.orm.public.Listing
+        .where({
+          id: listingId,
+        })
+        .delete();
+    }
+
+    if (productCode) {
+      await db.orm.public.ProviderProduct
+        .where({
+          productCode,
+        })
+        .delete();
+    }
+
+    if (channelId) {
+      const remainingListings =
+        await db.orm.public.Listing
+          .where({
+            channelId,
+          })
+          .all();
+
+      const remainingOrders =
+        await db.orm.public.Order
+          .where({
+            channelId,
+          })
+          .all();
+
+      if (
+        remainingListings.length === 0 &&
+        remainingOrders.length === 0
+      ) {
+        await db.orm.public.Channel
+          .where({
+            id: channelId,
+          })
+          .delete();
+      }
+    }
   });
 
   it('refunds an issued eSIM and revokes delivery', async () => {

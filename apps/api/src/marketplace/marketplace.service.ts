@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
 } from '@nestjs/common';
 
@@ -9,6 +10,11 @@ import type {
   UpdateMarketplacePriceInput,
 } from './marketplace.types.js';
 
+import {
+  LAZADA_ADAPTER,
+  SHOPEE_ADAPTER,
+} from './marketplace.tokens.js';
+
 @Injectable()
 export class MarketplaceService {
   private readonly adapters: Record<
@@ -17,8 +23,8 @@ export class MarketplaceService {
   >;
 
   constructor(
-    private readonly shopeeAdapter: MarketplaceAdapter,
-    private readonly lazadaAdapter: MarketplaceAdapter,
+    @Inject(SHOPEE_ADAPTER) private readonly shopeeAdapter: MarketplaceAdapter,
+    @Inject(LAZADA_ADAPTER) private readonly lazadaAdapter: MarketplaceAdapter,
   ) {
     this.adapters = {
       SHOPEE_MY: this.shopeeAdapter,

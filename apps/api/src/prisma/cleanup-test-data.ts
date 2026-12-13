@@ -6,7 +6,8 @@ const products = await db.orm.public.ProviderProduct.all();
 const testProducts = products.filter(
   (product) =>
     product.productCode.startsWith('TEST-') ||
-    product.productCode.startsWith('E2E-PRODUCT-'),
+    product.productCode.startsWith('E2E-PRODUCT-') ||
+    product.productCode.startsWith('REFUND-'),
 );
 
 const testProductCodes = new Set(
@@ -182,7 +183,8 @@ const remainingProducts = await db.orm.public.ProviderProduct.all();
 const remainingTestProducts = remainingProducts.filter(
   (product) =>
     product.productCode.startsWith('TEST-') ||
-    product.productCode.startsWith('E2E-PRODUCT-'),
+    product.productCode.startsWith('E2E-PRODUCT-') ||
+    product.productCode.startsWith('REFUND-'),
 );
 
 const remainingTestVariations = (

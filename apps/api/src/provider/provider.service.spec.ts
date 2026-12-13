@@ -52,6 +52,122 @@ describe('ProviderService', () => {
     service = module.get<ProviderService>(ProviderService);
   });
 
+  afterEach(async () => {
+    // Clean all ProviderService test fixtures.
+    //
+    // These tests use dedicated TEST-* products and scenario-specific
+    // channels, so cleanup can safely remove only their data.
+
+    const testProducts =
+      await db.orm.public.ProviderProduct.all();
+
+    const testProductCodes = testProducts
+      .map((product) => product.productCode)
+      .filter((productCode) =>
+        productCode.startsWith('TEST-WEBHOOK-') ||
+        productCode.startsWith('TEST-DUP-') ||
+        productCode.startsWith('TEST-REFUNDED-') ||
+        productCode.startsWith('TEST-FAIL-') ||
+        productCode.startsWith('TEST-MISSING-'),
+      );
+
+    const testChannels =
+      await db.orm.public.Channel.all();
+
+    const testChannelIds = testChannels
+      .filter((channel) =>
+        channel.code.startsWith('WEBHOOK-') ||
+        channel.code.startsWith('DUP-') ||
+        channel.code.startsWith('REFUNDED-') ||
+        channel.code.startsWith('FAIL-') ||
+        channel.code.startsWith('MISSING-'),
+      )
+      .map((channel) => channel.id);
+
+    // WebhookEvent is independent of the order tree,
+    // so remove the ProviderService test events separately.
+    const webhookEvents =
+      await db.orm.public.WebhookEvent.all();
+
+    for (const event of webhookEvents) {
+      const isProviderTestEvent =
+        event.eventKey.includes('webhook-idempotency-') ||
+        event.eventKey.includes('duplicate-webhook-') ||
+        event.eventKey.includes('refunded-webhook-') ||
+        event.eventKey.includes('failed-webhook-') ||
+        event.eventKey.includes('missing-webhook-');
+
+      if (isProviderTestEvent) {
+        await db.orm.public.WebhookEvent
+          .where({ id: event.id })
+          .delete();
+      }
+    }
+
+    // Delete channel-owned order trees from the leaves upward.
+    for (const channelId of testChannelIds) {
+      const orders = await db.orm.public.Order
+        .where({ channelId })
+        .all();
+
+      for (const order of orders) {
+        const orderItems = await db.orm.public.OrderItem
+          .where({ orderId: order.id })
+          .all();
+
+        for (const orderItem of orderItems) {
+          const purchases = await db.orm.public.ProviderPurchase
+            .where({ orderItemId: orderItem.id })
+            .all();
+
+          for (const purchase of purchases) {
+            await db.orm.public.ESIM
+              .where({ providerPurchaseId: purchase.id })
+              .delete();
+
+            await db.orm.public.ProviderPurchase
+              .where({ id: purchase.id })
+              .delete();
+          }
+
+          await db.orm.public.OrderItem
+            .where({ id: orderItem.id })
+            .delete();
+        }
+
+        await db.orm.public.Order
+          .where({ id: order.id })
+          .delete();
+      }
+
+      const listings = await db.orm.public.Listing
+        .where({ channelId })
+        .all();
+
+      for (const listing of listings) {
+        await db.orm.public.ListingVariation
+          .where({ listingId: listing.id })
+          .delete();
+
+        await db.orm.public.Listing
+          .where({ id: listing.id })
+          .delete();
+      }
+
+      await db.orm.public.Channel
+        .where({ id: channelId })
+        .delete();
+    }
+
+    // Remove the test products after their listing variations
+    // have been deleted.
+    for (const productCode of testProductCodes) {
+      await db.orm.public.ProviderProduct
+        .where({ productCode })
+        .delete();
+    }
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });

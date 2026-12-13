@@ -1,4 +1,13 @@
-import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+
 import { CatalogueService } from './catalogue.service.js';
 import { UpdatePriceDto } from './dto/update-price.dto.js';
 
@@ -7,6 +16,11 @@ export class CatalogueController {
   constructor(
     private readonly catalogueService: CatalogueService,
   ) {}
+
+  @Get()
+  list(@Query('channel') channel?: string) {
+    return this.catalogueService.list(channel);
+  }
 
   @Post('sync')
   sync() {

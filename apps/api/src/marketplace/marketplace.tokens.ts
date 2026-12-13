@@ -4,3 +4,6 @@ export const LAZADA_API_OPTIONS = Symbol('LAZADA_API_OPTIONS');
 
 export const SHOPEE_API_OPTIONS = Symbol('SHOPEE_API_OPTIONS');
 export const SHOPEE_PRICE_UPDATER = Symbol('SHOPEE_PRICE_UPDATER');
+
+export const SHOPEE_ADAPTER = Symbol('SHOPEE_ADAPTER');
+export const LAZADA_ADAPTER = Symbol('LAZADA_ADAPTER');

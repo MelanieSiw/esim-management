@@ -8,6 +8,8 @@ import { CreateOrderDto } from './dto/create-order.dto.js';
 import { ProviderService } from '../provider/provider.service.js';
 import { randomUUID } from 'node:crypto';
 import { DEFAULT_PRICING } from '../listings/pricing.js';
+import { db } from '../prisma/db.js';
+import { ReportingService } from '../reporting/reporting.service.js';
 
 type ValidatedOrderItem = {
   dto: CreateOrderDto['items'][number];
@@ -30,6 +32,7 @@ export class OrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly provider: ProviderService,
+    private readonly reporting: ReportingService,
   ) {}
 
   async create(dto: CreateOrderDto) {
@@ -208,6 +211,139 @@ export class OrdersService {
     return result.order;
   }
 
+  async list(channel?: string) {
+    const orders = await db.orm.public.Order.all();
+    const channels = await db.orm.public.Channel.all();
+
+    const channelMap = new Map(
+      channels.map((item) => [item.id, item]),
+    );
+
+    const normalizedChannel = channel
+      ? channel.trim().toUpperCase()
+      : undefined;
+
+    const filteredOrders = normalizedChannel
+      ? orders.filter((order) => {
+          const orderChannel =
+            channelMap.get(order.channelId);
+
+          return (
+            orderChannel?.code.toUpperCase() ===
+            normalizedChannel
+          );
+        })
+      : orders;
+
+    const result = await Promise.all(
+      filteredOrders.map(async (order) => {
+        const orderChannel =
+          channelMap.get(order.channelId);
+
+        const orderItems =
+          await db.orm.public.OrderItem
+            .where({
+              orderId: order.id,
+            })
+            .all();
+
+        const purchases = [];
+
+        for (const item of orderItems) {
+          const itemPurchases =
+            await db.orm.public.ProviderPurchase
+              .where({
+                orderItemId: item.id,
+              })
+              .all();
+
+          purchases.push(...itemPurchases);
+        }
+
+        const quantity = orderItems.reduce(
+          (total, item) =>
+            total + Number(item.quantity),
+          0,
+        );
+
+        let providerStatus = 'PENDING';
+
+        if (
+          purchases.some(
+            (purchase) =>
+              purchase.status === 'FAILED',
+          )
+        ) {
+          providerStatus = 'FAILED';
+        } else if (
+          purchases.length > 0 &&
+          purchases.every(
+            (purchase) =>
+              purchase.status === 'ISSUED' ||
+              purchase.status === 'REFUNDED',
+          )
+        ) {
+          providerStatus = 'ISSUED';
+        } else if (
+          purchases.some(
+            (purchase) =>
+              purchase.status ===
+                'PROCESSING' ||
+              purchase.status ===
+                'AWAITING_WEBHOOK',
+          )
+        ) {
+          providerStatus = 'PROCESSING';
+        }
+
+        const profitReport =
+          await this.reporting.getOrderProfit(
+            order.id,
+          );
+
+        return {
+          id: order.id,
+          channel: orderChannel?.code ?? 'UNKNOWN',
+          channelName:
+            orderChannel?.name ?? 'Unknown channel',
+          channelOrderId: order.channelOrderId,
+          currency: order.currency,
+          totalAmount: String(order.totalAmount),
+          channelNetAmount:
+            order.channelNetAmount === null ||
+            order.channelNetAmount === undefined
+              ? null
+              : String(order.channelNetAmount),
+          channelSettlementSource:
+            order.channelSettlementSource ?? null,
+          settlementStatus:
+            order.channelNetAmount === null ||
+            order.channelNetAmount === undefined
+              ? 'UNSETTLED'
+              : 'SETTLED',
+          status: order.status,
+          providerStatus,
+          itemCount: quantity,
+          createdAt: order.createdAt,
+
+          profit: profitReport.profit,
+          profitBreakdown: profitReport.breakdown,
+        };
+      }),
+    );
+
+    result.sort(
+      (a, b) =>
+        new Date(String(b.createdAt)).getTime() -
+        new Date(String(a.createdAt)).getTime(),
+    );
+
+    return {
+      total: result.length,
+      orders: result,
+    };
+  }
+
   async getEsims(orderId: string) {
     const db = this.prisma.client;
 
@@ -332,5 +468,116 @@ export class OrdersService {
         failureMessage: message,
       });
     }
+  }
+
+  async getDetail(orderId: string) {
+    const db = this.prisma.client;
+
+    const order = await db.orm.public.Order
+      .where({ id: orderId })
+      .first();
+
+    if (!order) {
+      throw new NotFoundException(`Order not found: ${orderId}`);
+    }
+
+    const channel = await db.orm.public.Channel
+      .where({ id: order.channelId })
+      .first();
+
+    const orderItems = await db.orm.public.OrderItem
+      .where({ orderId })
+      .all();
+
+    const items = [];
+
+    for (const orderItem of orderItems) {
+      const listingVariation = await db.orm.public.ListingVariation
+        .where({ id: orderItem.listingVariationId })
+        .first();
+
+      const purchases = await db.orm.public.ProviderPurchase
+        .where({ orderItemId: orderItem.id })
+        .all();
+
+      const purchaseDetails = [];
+
+      for (const purchase of purchases) {
+        const esim = await db.orm.public.ESIM
+          .where({ providerPurchaseId: purchase.id })
+          .first();
+
+        purchaseDetails.push({
+          id: purchase.id,
+          unitIndex: purchase.unitIndex,
+          status: purchase.status,
+          attempts: purchase.attempts,
+          idempotencyKey: purchase.idempotencyKey,
+          providerOrderNo: purchase.providerOrderNo,
+          requestedAt: purchase.requestedAt,
+          completedAt: purchase.completedAt,
+          failureCode: purchase.failureCode,
+          failureMessage: purchase.failureMessage,
+
+          esim: esim
+            ? {
+                id: esim.id,
+                status: esim.status,
+                iccid: esim.iccid,
+                qrCode: esim.qrCode,
+                lpaCode: esim.lpaCode,
+                deliveredAt: esim.deliveredAt,
+                revokedAt: esim.revokedAt,
+                createdAt: esim.createdAt,
+                updatedAt: esim.updatedAt,
+              }
+            : null,
+        });
+      }
+
+      items.push({
+        id: orderItem.id,
+        listingVariationId: orderItem.listingVariationId,
+        quantity: orderItem.quantity,
+        unitSellingPrice: orderItem.unitSellingPrice,
+        providerUnitCost: orderItem.providerUnitCost,
+        exchangeRate: orderItem.exchangeRate,
+        currency: orderItem.currency,
+        providerCurrency: orderItem.providerCurrency,
+
+        listingVariation: listingVariation
+          ? {
+              id: listingVariation.id,
+              sku: listingVariation.sku,
+              title: listingVariation.displayName,
+            }
+          : null,
+
+        providerPurchases: purchaseDetails,
+      });
+    }
+
+    return {
+      id: order.id,
+      channel: channel?.code ?? order.channelId,
+      channelName: channel?.name ?? order.channelId,
+      channelOrderId: order.channelOrderId,
+
+      status: order.status,
+      buyerEmail: order.buyerEmail,
+
+      currency: order.currency,
+      totalAmount: order.totalAmount,
+
+      channelGrossAmount: order.channelGrossAmount,
+      channelFeeAmount: order.channelFeeAmount,
+      channelNetAmount: order.channelNetAmount,
+      channelSettlementSource: order.channelSettlementSource,
+
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+
+      items,
+    };
   }
 }

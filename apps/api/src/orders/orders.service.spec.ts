@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ProviderService } from '../provider/provider.service.js';
 import { db } from '../prisma/db.js';
 import { randomUUID } from 'node:crypto';
+import { ReportingService } from "../reporting/reporting.service.js";
 
 type ProviderCreateOrderInput = {
   productCode: string;
@@ -13,9 +14,11 @@ type ProviderCreateOrderInput = {
   email?: string;
 };
 
-
 describe('OrdersService', () => {
   let service: OrdersService;
+  let createdOrderIds: string[] = [];
+  let createdChannelIds: string[] = [];
+  let createdProductCodes: string[] = [];
 
   const providerMock = {
     createOrder: jest.fn<
@@ -24,6 +27,10 @@ describe('OrdersService', () => {
   };
 
   beforeEach(async () => {
+    createdOrderIds = [];
+    createdChannelIds = [];
+    createdProductCodes = [];
+
     providerMock.createOrder.mockClear();
 
     providerMock.createOrder.mockResolvedValue({
@@ -38,10 +45,75 @@ describe('OrdersService', () => {
           provide: ProviderService,
           useValue: providerMock,
         },
+        {
+          provide: ReportingService,
+          useValue: {
+            getOrderProfit: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
     service = module.get<OrdersService>(OrdersService);
+  });
+
+  afterEach(async () => {
+    // Delete child records first to satisfy foreign-key constraints.
+    for (const orderId of createdOrderIds) {
+      const orderItems = await db.orm.public.OrderItem
+        .where({ orderId })
+        .all();
+
+      for (const item of orderItems) {
+        const purchases = await db.orm.public.ProviderPurchase
+          .where({ orderItemId: item.id })
+          .all();
+
+        for (const purchase of purchases) {
+          await db.orm.public.ESIM
+            .where({ providerPurchaseId: purchase.id })
+            .delete();
+
+          await db.orm.public.ProviderPurchase
+            .where({ id: purchase.id })
+            .delete();
+        }
+
+        await db.orm.public.OrderItem
+          .where({ id: item.id })
+          .delete();
+      }
+
+      await db.orm.public.Order
+        .where({ id: orderId })
+        .delete();
+    }
+
+    for (const channelId of createdChannelIds) {
+      const listings = await db.orm.public.Listing
+        .where({ channelId })
+        .all();
+
+      for (const listing of listings) {
+        await db.orm.public.ListingVariation
+          .where({ listingId: listing.id })
+          .delete();
+
+        await db.orm.public.Listing
+          .where({ id: listing.id })
+          .delete();
+      }
+
+      await db.orm.public.Channel
+        .where({ id: channelId })
+        .delete();
+    }
+
+    for (const productCode of createdProductCodes) {
+      await db.orm.public.ProviderProduct
+        .where({ productCode })
+        .delete();
+    }
   });
 
   it('creates one provider purchase per ordered eSIM unit', async () => {
@@ -51,6 +123,9 @@ describe('OrdersService', () => {
       code: `TEST-${suffix}`.toUpperCase(),
       name: 'Order Quantity Test Channel',
     });
+
+    createdChannelIds.push(channel.id);
+
     const productCode = `TEST-${suffix}`;
 
     await db.orm.public.ProviderProduct.create({
@@ -71,6 +146,8 @@ describe('OrdersService', () => {
       cardType: 'ESIM',
       lastModifiedTime: new Date(),
     });
+
+    createdProductCodes.push(productCode);
 
     const listing = await db.orm.public.Listing.create({
       channelId: channel.id,
@@ -110,6 +187,8 @@ describe('OrdersService', () => {
         },
       ],
     });
+
+    createdOrderIds.push(order.id);
 
     expect(order.channelOrderId).toBe(`ORDER-${suffix}`);
     expect(order.totalAmount).toBe('60.00');
@@ -167,6 +246,8 @@ describe('OrdersService', () => {
       name: 'Order Idempotency Test Channel',
     });
 
+    createdChannelIds.push(channel.id);
+
     const productCode = `TEST-${suffix}`;
 
     await db.orm.public.ProviderProduct.create({
@@ -187,6 +268,8 @@ describe('OrdersService', () => {
       cardType: 'ESIM',
       lastModifiedTime: new Date(),
     });
+
+    createdProductCodes.push(productCode);
 
     const listing = await db.orm.public.Listing.create({
       channelId: channel.id,
@@ -228,6 +311,8 @@ describe('OrdersService', () => {
     };
 
     const firstOrder = await service.create(orderRequest);
+
+    createdOrderIds.push(firstOrder.id);
 
     const firstPurchases = await db.orm.public.ProviderPurchase
       .where({
@@ -279,6 +364,8 @@ describe('OrdersService', () => {
       name: 'eSIM Retrieval Test Channel',
     });
 
+    createdChannelIds.push(channel.id);
+
     const productCode = `TEST-${suffix}`;
 
     await db.orm.public.ProviderProduct.create({
@@ -299,6 +386,8 @@ describe('OrdersService', () => {
       cardType: 'ESIM',
       lastModifiedTime: new Date(),
     });
+
+    createdProductCodes.push(productCode);
 
     const listing = await db.orm.public.Listing.create({
       channelId: channel.id,
@@ -339,6 +428,8 @@ describe('OrdersService', () => {
       ],
     });
 
+    createdOrderIds.push(order.id);
+
     const orderItem = await db.orm.public.OrderItem
       .where({ orderId: order.id })
       .first();
@@ -377,6 +468,8 @@ describe('OrdersService', () => {
       name: 'Issued eSIM Retrieval Test Channel',
     });
 
+    createdChannelIds.push(channel.id);
+
     const productCode = `TEST-${suffix}`;
 
     await db.orm.public.ProviderProduct.create({
@@ -397,6 +490,8 @@ describe('OrdersService', () => {
       cardType: 'ESIM',
       lastModifiedTime: new Date(),
     });
+
+    createdProductCodes.push(productCode);
 
     const listing = await db.orm.public.Listing.create({
       channelId: channel.id,
@@ -437,6 +532,8 @@ describe('OrdersService', () => {
       ],
     });
 
+    createdOrderIds.push(order.id);
+
     const orderItem = await db.orm.public.OrderItem
       .where({ orderId: order.id })
       .first();
@@ -456,6 +553,7 @@ describe('OrdersService', () => {
     });
 
     const iccid = `898821234567${suffix.replaceAll('-', '').slice(0, 8)}`;
+
     await db.orm.public.ESIM.where({
       providerPurchaseId: purchase!.id,
     }).update({
@@ -470,7 +568,7 @@ describe('OrdersService', () => {
     expect(esims).toHaveLength(1);
     expect(esims[0]).toEqual({
       id: expect.any(String),
-      iccid: iccid,
+      iccid,
       qrCode: 'LPA:1$test.activation.server$ABC123',
       lpaCode: 'LPA:1$test.activation.server$ABC123',
     });
