@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   buildListings,
@@ -266,4 +266,88 @@ export class CatalogueService {
 
     return listing;
   }
+
+  async updatePrice(
+    listingId: string,
+    variationId: string,
+    price: number,
+    ) {
+        if (!Number.isFinite(price) || price <= 0) {
+            throw new BadRequestException(
+                'Price must be greater than zero.',
+            );
+        }
+    const db = this.prisma.client;
+
+    const listing = await db.orm.public.Listing
+        .where({ id: listingId })
+        .include('channel')
+        .first();
+
+    if (!listing) {
+        throw new NotFoundException(
+        `Listing not found: ${listingId}`,
+        );
+    }
+
+    const variation = await db.orm.public.ListingVariation
+        .where({
+        id: variationId,
+        listingId,
+        })
+        .first();
+
+    if (!variation) {
+        throw new NotFoundException(
+        `Listing variation not found: ${variationId}`,
+        );
+    }
+
+    const existingVariations =
+        await db.orm.public.ListingVariation
+        .where({ listingId })
+        .all();
+
+    const effectivePrices = existingVariations.map((item) => {
+        if (item.id === variationId) {
+        return price;
+        }
+
+        return Number(item.priceOverride ?? item.sellingPrice);
+    });
+
+    const lowestPrice = Math.min(...effectivePrices);
+    const highestPrice = Math.max(...effectivePrices);
+
+    const channel = listing.channel;
+
+    if (
+        channel.maxPriceRatio &&
+        lowestPrice > 0
+    ) {
+        const maxPriceRatio =
+        highestPrice / lowestPrice;
+
+        if (
+        maxPriceRatio >
+        Number(channel.maxPriceRatio)
+        ) {
+        throw new BadRequestException(
+        `Price override violates ${channel.name} price ratio limit.`,
+        );
+        }
+    }
+
+    const updated = await db.orm.public.ListingVariation
+        .where({ id: variationId })
+        .update({
+        priceOverride: price.toFixed(2),
+        sellingPrice: price.toFixed(2),
+        priceSyncStatus: 'PENDING',
+        priceSyncedAt: null,
+        priceSyncError: null,
+        });
+
+    return updated;
+    }
 }
